@@ -22,6 +22,16 @@ declare global {
       'common.apiSource': string
 
       /**
+       * lxserver 在线接口服务地址
+       */
+      'lxserver.address': string
+
+      /**
+       * lxserver 用户 token
+       */
+      'lxserver.token': string
+
+      /**
        * 音源名称类型，原名、别名
        */
       'common.sourceNameType': 'alias' | 'real'

@@ -216,6 +216,8 @@ const fetchData = (url, { timeout = 15000, ...options }) => {
   }
 }
 
+export { fetchData }
+
 export const checkUrl = async(url, options = {}) => {
   return fetchData(url, { method: 'head', ...options }).request.then(resp => {
     if (resp.statusCode === 200) {

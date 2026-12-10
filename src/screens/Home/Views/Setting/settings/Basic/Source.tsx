@@ -101,6 +101,7 @@ export default memo(() => {
         {
           list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setApiSourceId} />)
         }
+        <Item name={t('setting_lxserver')} id="lxserver" key="lxserver" change={setApiSourceId} />
         {
           userApiList.map(({ id, name, desc, statusLabel }) => <Item name={name} desc={desc} statusLabel={statusLabel} id={id} key={id} change={setApiSourceId} />)
         }
