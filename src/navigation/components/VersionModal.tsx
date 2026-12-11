@@ -12,12 +12,19 @@ import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useVersionDownloadProgressUpdated, useVersionInfo, useVersionInfoIgnoreVersionUpdated } from '@/store/version/hook'
 import ModalContent from './ModalContent'
-import { checkUpdate, downloadUpdate, hideModal, setIgnoreVersion } from '@/core/version'
+import { checkUpdate, downloadUpdate, getVersionKey, hideModal, setIgnoreVersion } from '@/core/version'
+import { versionCode as currentVersionCode } from '../../../package.json'
 
-const VersionItem = ({ version, desc }: VersionInfo) => {
+// 版本号后附带版本码，让同版本号的多次重发在界面上可区分。
+const formatVersion = (version?: string, versionCode?: number | null): string => {
+  if (!version) return ''
+  return versionCode != null ? `${version} (${versionCode})` : version
+}
+
+const VersionItem = ({ version, versionCode, desc }: LX.VersionInfo) => {
   return (
     <View style={styles.versionItem}>
-      <Text style={styles.label}>v{version}</Text>
+      <Text style={styles.label}>v{formatVersion(version, versionCode)}</Text>
       <Text selectable style={styles.desc}>{desc}</Text>
     </View>
   )
@@ -42,8 +49,8 @@ const Content = memo(({ title, newVersionInfo }: {
     <View style={styles.main}>
       <Text style={styles.title}>{title}</Text>
       <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-        <Text style={styles.label}>{t('version_label_latest_ver')}{newVersionInfo?.version}</Text>
-        <Text style={styles.label}>{t('version_label_current_ver')}{currentVer}</Text>
+        <Text style={styles.label}>{t('version_label_latest_ver')}{formatVersion(newVersionInfo?.version, newVersionInfo?.versionCode)}</Text>
+        <Text style={styles.label}>{t('version_label_current_ver')}{formatVersion(currentVer, currentVersionCode)}</Text>
         {
           newVersionInfo?.desc
             ? (
@@ -149,7 +156,7 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
           break
       }
     }
-    ignoreBtnConfig.text = t(ignoreVersion == versionInfo.newVersion?.version ? 'version_btn_ignore_cancel' : 'version_btn_ignore')
+    ignoreBtnConfig.text = t(ignoreVersion == getVersionKey(versionInfo.newVersion) ? 'version_btn_ignore_cancel' : 'version_btn_ignore')
     setIgnoreBtn(ignoreBtnConfig)
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,7 +166,8 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
     hideModal(componentId)
   }
   const handleIgnore = () => {
-    setIgnoreVersion(ignoreVersion != versionInfo.newVersion!.version ? versionInfo.newVersion!.version : null)
+    const versionKey = getVersionKey(versionInfo.newVersion)
+    setIgnoreVersion(ignoreVersion != versionKey ? versionKey : null)
     // handleCancel()
   }
 

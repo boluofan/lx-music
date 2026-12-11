@@ -53,11 +53,14 @@ const probe = (url) => new Promise((resolve) => {
 })
 
 const address = [
-  [`https://api.github.com/repos/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`, 'github'],
+  // 优先读随 Release 一起发布的 version.json 资产（download 域名），其中带 versionCode 用于判定更新。
+  [`https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest/download/version.json`, 'direct'],
   [`https://raw.githubusercontent.com/${UPDATE_OWNER}/${UPDATE_REPO}/${UPDATE_BRANCH}/publish/version.json`, 'direct'],
   [`https://cdn.jsdelivr.net/gh/${UPDATE_OWNER}/${UPDATE_REPO}@${UPDATE_BRANCH}/publish/version.json`, 'direct'],
   [`https://fastly.jsdelivr.net/gh/${UPDATE_OWNER}/${UPDATE_REPO}@${UPDATE_BRANCH}/publish/version.json`, 'direct'],
   [`https://gcore.jsdelivr.net/gh/${UPDATE_OWNER}/${UPDATE_REPO}@${UPDATE_BRANCH}/publish/version.json`, 'direct'],
+  // 最后兜底：GitHub API 无 versionCode，会回退到字符串版本比较。
+  [`https://api.github.com/repos/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`, 'github'],
 ]
 
 
@@ -78,8 +81,11 @@ const request = async(url, retryNum = 0) => {
 const getDirectInfo = async(url) => {
   return request(url).then(info => {
     if (info.version == null) throw new Error('failed')
+    // versionCode 必须是正整数，否则视为旧格式，交由调用方回退到字符串版本比较。
+    const versionCode = Number.isInteger(info.versionCode) && info.versionCode > 0 ? info.versionCode : null
     return {
       ...info,
+      versionCode,
       tag: info.tag || `v${info.version}-online`,
     }
   })
@@ -94,6 +100,7 @@ const getGithubInfo = async(url) => {
     if (!version) throw new Error('failed')
     return {
       version,
+      versionCode: null,
       desc: json.body || '',
       history: [],
       tag,

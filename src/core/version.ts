@@ -7,6 +7,12 @@ import { showVersionModal } from '@/navigation'
 import { Navigation } from 'react-native-navigation'
 import { toast } from '@/utils/tools'
 
+// 版本的唯一标识：有 versionCode 时用它区分重发版，否则回退到 version 字符串。
+export const getVersionKey = (newVersion: InitState['versionInfo']['newVersion']): string => {
+  if (!newVersion) return ''
+  return newVersion.versionCode != null ? `v${newVersion.versionCode}` : newVersion.version
+}
+
 export const showModal = () => {
   if (versionState.showModal) return
   versionActions.setVisibleModal(true)
@@ -23,9 +29,10 @@ export const checkUpdate = async() => {
   versionActions.setVersionInfo({ status: 'checking' })
   let versionInfo: InitState['versionInfo'] = { ...versionState.versionInfo }
   try {
-    const { version, desc, history, tag } = await getVersionInfo()
+    const { version, versionCode, desc, history, tag } = await getVersionInfo()
     versionInfo.newVersion = {
       version,
+      versionCode,
       desc,
       history,
       tag,
@@ -33,6 +40,7 @@ export const checkUpdate = async() => {
   } catch (err) {
     versionInfo.newVersion = {
       version: '0.0.0',
+      versionCode: null,
       desc: '',
       history: [],
     }
@@ -48,7 +56,12 @@ export const checkUpdate = async() => {
   } else {
     versionInfo.status = 'idle'
     versionInfo.isUnknown = false
-    if (compareVer(versionInfo.version, versionInfo.newVersion.version) != -1) {
+    const newVersionCode = versionInfo.newVersion.versionCode
+    if (newVersionCode != null) {
+      // 优先按自增的版本码判定，避免 version 字符串不变时重发版被误判为已是最新。
+      if (versionInfo.versionCode >= newVersionCode) versionInfo.isLatest = true
+    } else if (compareVer(versionInfo.version, versionInfo.newVersion.version) != -1) {
+      // 旧格式（无 versionCode）回退到字符串版本比较。
       versionInfo.isLatest = true
     }
   }
@@ -61,7 +74,7 @@ export const checkUpdate = async() => {
       if (Date.now() - time < 7 * 86400000) return
       saveIgnoreVersionFailTipTime(Date.now())
       toast(global.i18n.t('version_tip_unknown'))
-    } else if (versionInfo.newVersion.version != await getIgnoreVersion()) {
+    } else if (getVersionKey(versionInfo.newVersion) != await getIgnoreVersion()) {
       showModal()
     }
   }

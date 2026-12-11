@@ -17,7 +17,8 @@
 2. 执行 `.github/actions/setup` 配置环境；
 3. 使用仓库 Secrets 中的签名信息构建 release APK；
 4. 上传构建产物到本次 Actions 运行；
-5. 创建或更新 Release，上传 5 个 ABI 的 APK。
+5. 生成带 `versionCode` 的 `version.json`；
+6. 创建或更新 Release，上传 5 个 ABI 的 APK 和 `version.json` 资产。
 
 Release tag 就是推送的 tag，默认形如 `v1.9.4-online`；同版本重发可用 `v1.9.4-online.1`。
 
@@ -48,18 +49,39 @@ git push origin v<版本>-online
 APK 版本完全由 `package.json` 决定：
 
 - `version` → Android `versionName`，也是 APK 文件名里的 `v<版本>`
-- `versionCode` → Android `versionCode`，决定系统是否识别为升级，必须递增
+- `versionCode` → Android `versionCode`，决定系统是否识别为升级，**也是应用内更新提示的判定依据，每次发版必须递增**
 
 tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。要改 APK 版本，请直接改 `package.json` 后再发版。
 
+**重要**：应用内是否提示更新只看 `versionCode`，与 `version` 字符串、tag 后缀无关。若只加 tag 后缀（如 `v1.9.4-online.1`）而不递增 `versionCode`，已安装用户不会收到更新提示。发布脚本会在打 tag 前显示当前版本码提醒你确认。
+
 ## 检测更新
 
-应用内的更新检测已改为只读取本仓库，不再回落到上游或其他镜像：
+应用内的更新检测只读取本仓库，不再回落到上游或其他镜像。判定依据是**自增的 `versionCode`**（数字比较），`version` 字符串仅用于界面显示——这与 `music-tv` 的 `UpdateRepository` 方案一致。
 
-1. 优先读取本仓库最新 Release 的 API；
-2. 失败时依次读取 `online` 分支的 `publish/version.json`（GitHub raw 与 jsDelivr 镜像）。
+版本信息（`publish/version.json`）在发版时由 CI 生成，随 Release 一起发布为资产。读取优先级：
 
-下载链接固定指向本仓库的 Release，tag 为发布时的 `v<版本>-online`（含重发后缀时以版本信息里的 `tag` 为准）。
+1. 本仓库最新 Release 的资产 `version.json`（`releases/latest/download/version.json`，走 download 域名，国内可达性好）；
+2. 失败时依次读取 `online` 分支的同名文件（GitHub raw 与 jsDelivr 镜像）；
+3. 最后兜底读取 GitHub Release API（无 `versionCode`，会回退到字符串版本比较）。
+
+版本信息结构：
+
+```json
+{
+  "version": "1.9.4",
+  "versionCode": 82,
+  "tag": "v1.9.4-online.2",
+  "desc": "本次更新说明",
+  "history": [{ "version": "1.9.4", "versionCode": 82, "tag": "v1.9.4-online.2", "desc": "..." }]
+}
+```
+
+- `versionCode` 与本地 `package.json` 的 `versionCode` 比较：远端更大才提示更新；
+- 无 `versionCode` 的旧数据回退到字符串版本比较；
+- 忽略更新时按 `v<versionCode>` 记录，同版本号的不同重发版互不干扰。
+
+下载链接指向本仓库 Release，tag 从版本信息的 `tag` 字段读取。
 
 ### 下载代理源
 
@@ -74,7 +96,7 @@ tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。�
 
 实测剔除了 `ghfast.top`（出现过 15 秒超时）。代理服务可用性会变化，源码顶部 `DOWNLOAD_PROXIES` 可随时调整顺序或替换。
 
-发版工作流会在 Release 创建后把新版本写入 `online` 分支的 `publish/version.json` 并回写提交；该分支推送不会再次触发构建。
+发版工作流会生成 `version.json` 并随 Release 一起发布为资产，同时把同一份文件回写到 `online` 分支的 `publish/version.json` 作为镜像；该分支推送不会再次触发构建。生成器为 `scripts/gen-version-json.js`。
 
 ## GitHub 仓库设置
 

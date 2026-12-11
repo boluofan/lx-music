@@ -60,6 +60,7 @@ fi
 
 # 不用 node 读取：本机的 node 被 shim 劫持，stdout 非 tty 时会输出 "stdout is not a tty"
 VERSION="$(grep -m1 '"version"' package.json | sed -E 's/.*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')"
+VERSION_CODE="$(grep -m1 '"versionCode"' package.json | sed -E 's/[^0-9]*([0-9]+).*/\1/')"
 SUFFIX="${1:-}"
 
 if [ -n "$SUFFIX" ]; then
@@ -86,6 +87,7 @@ trap rollback ERR
 
 log "即将推送 online 分支并打 tag："
 log "  版本号：$VERSION"
+log "  版本码：$VERSION_CODE（更新提示依赖它递增，发版前请确认已提升）"
 log "  标签：$TAG"
 printf '确认触发构建？(y/N) ' >&3
 # 从控制终端读，绕过 stdin 重定向；|| true 避免 set -e 在 EOF 时直接终止
@@ -107,4 +109,4 @@ git push origin "$TAG"
 
 trap - ERR
 log "已推送 tag $TAG，Build Online 即将开始。"
-log "APK 版本：$VERSION；Release tag：$TAG"
+log "APK 版本：$VERSION（版本码 $VERSION_CODE）；Release tag：$TAG"

@@ -11,6 +11,7 @@ declare namespace LX {
   type UpdateStatus = 'downloaded' | 'downloading' | 'error' | 'checking' | 'idle'
   interface VersionInfo {
     version: string
+    versionCode?: number
     desc: string
   }
 }
