@@ -24,23 +24,27 @@ Release tag 就是推送的 tag，默认形如 `v1.9.4-online`；同版本重发
 
 ## 发版脚本
 
-推荐用 `scripts/release-online.sh`，它会校验分支与工作区、生成 tag、推送 `online` 和 tag：
+推荐用 `scripts/release-online.sh`，它会校验分支与工作区、自动递增 `versionCode`、提交改动、生成 tag 并推送 `online` 和 tag：
 
 ```bash
 cd /c/dev/boluofan/00-StudioProjects/lx-music
 ./scripts/release-online.sh            # 生成 v<版本>-online
-./scripts/release-online.sh 1          # 生成 v<版本>-online.1
+./scripts/release-online.sh 2          # 生成 v<版本>-online.2
 ```
 
-脚本会先让你确认，再执行：
+脚本会先显示「版本码 81 → 82」让你确认，再执行：
 
 ```bash
-git push origin online
-git tag -a v<版本>-online -m "online <版本>"
-git push origin v<版本>-online
+# 1. 把 package.json 的 versionCode +1
+git add package.json
+git commit -m "构建: 递增版本码至 82"
+# 2. 打带版本码的 tag
+git tag -a v<版本>-online -m "online <版本> (版本码 82)"
+# 3. 一次推送分支与 tag
+git push --follow-tags origin online
 ```
 
-第一步不会触发构建；第三步推送 tag 后，GitHub Actions 的 **Build Online** 才会运行。
+分支推送不会触发构建；tag 推送后，GitHub Actions 的 **Build Online** 才会运行。若推送失败，脚本会自动回滚（删本地 tag + 回退版本码 commit），不留半成品，修正后可直接重试。
 
 助手不会执行任何推送命令，以上都由你本人执行。
 
@@ -48,12 +52,12 @@ git push origin v<版本>-online
 
 APK 版本完全由 `package.json` 决定：
 
-- `version` → Android `versionName`，也是 APK 文件名里的 `v<版本>`
-- `versionCode` → Android `versionCode`，决定系统是否识别为升级，**也是应用内更新提示的判定依据，每次发版必须递增**
+- `version` → Android `versionName`，也是 APK 文件名里的 `v<版本>`，本项目锁定为 `1.9.4`
+- `versionCode` → Android `versionCode`，决定系统是否识别为升级，**也是应用内更新提示的判定依据；由发版脚本每次自动 +1，无需手动改**
 
-tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。要改 APK 版本，请直接改 `package.json` 后再发版。
+tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。要改 APK 版本字符串，请直接改 `package.json` 的 `version` 后再发版。
 
-**重要**：应用内是否提示更新只看 `versionCode`，与 `version` 字符串、tag 后缀无关。若只加 tag 后缀（如 `v1.9.4-online.1`）而不递增 `versionCode`，已安装用户不会收到更新提示。发布脚本会在打 tag 前显示当前版本码提醒你确认。
+**重要**：应用内是否提示更新只看 `versionCode`，与 `version` 字符串、tag 后缀无关。若只加 tag 后缀（如 `v1.9.4-online.2`）而不递增 `versionCode`，已安装用户不会收到更新提示。发版脚本已自动处理递增——确认时显示「81 → 82」，确认后自动改 `package.json` 并作为一次提交推送，tag 就指向这个含新版本码的提交。
 
 ## 检测更新
 
