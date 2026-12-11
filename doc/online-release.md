@@ -3,24 +3,54 @@
 本仓库采用双分支：
 
 - `master`：只用于和上游保持同步，不承载本地定制发版。
-- `online`：本地二次开发分支，推送后触发 APK 构建与 Release。
+- `online`：本地二次开发分支。**普通推送只同步代码，不会打包、不会发版。**
 
-## 工作流
+## 触发方式
 
-`.github/workflows/release-online.yml` 文件名独立于上游的 `release.yml`，这样可以在 GitHub 仓库的 Actions 设置里单独禁用后者，避免同一次推送触发两套构建。
+`.github/workflows/release-online.yml` 文件名独立于上游的 `release.yml`，这样可以在 GitHub 仓库的 Actions 设置里单独禁用后者，避免 `master` 同步时触发两套构建。
 
-触发方式：
-
-- 向 `online` 分支推送；
-- 或在 Actions 页面手动运行，并可选填入已存在的 tag。
+只有推送符合 `v*-online*` 的 tag 才会构建 APK 并发 Release；也可以在 Actions 页面手动运行并填入已有 tag。
 
 流程：
 
-1. 检出当前提交，执行 `.github/actions/setup` 配置环境；
-2. 使用仓库 Secrets 中的签名信息构建 release APK；
-3. 上传构建产物到本次 Actions 运行；
-4. 创建或更新 Release，上传 5 个 ABI 的 APK；
-5. Release tag 默认为 `v<package.json 版本>-online-<提交短哈希>`，与 `master` 上的 `v<版本>` 错开，不会覆盖上游 tag。
+1. 检出 tag 指向的提交，校验 tag 与 `package.json` 版本一致；
+2. 执行 `.github/actions/setup` 配置环境；
+3. 使用仓库 Secrets 中的签名信息构建 release APK；
+4. 上传构建产物到本次 Actions 运行；
+5. 创建或更新 Release，上传 5 个 ABI 的 APK。
+
+Release tag 就是推送的 tag，默认形如 `v1.9.4-online`；同版本重发可用 `v1.9.4-online.1`。
+
+## 发版脚本
+
+推荐用 `scripts/release-online.sh`，它会校验分支与工作区、生成 tag、推送 `online` 和 tag：
+
+```bash
+cd /c/dev/boluofan/00-StudioProjects/lx-music
+./scripts/release-online.sh            # 生成 v<版本>-online
+./scripts/release-online.sh 1          # 生成 v<版本>-online.1
+```
+
+脚本会先让你确认，再执行：
+
+```bash
+git push origin online
+git tag -a v<版本>-online -m "online <版本>"
+git push origin v<版本>-online
+```
+
+第一步不会触发构建；第三步推送 tag 后，GitHub Actions 的 **Build Online** 才会运行。
+
+助手不会执行任何推送命令，以上都由你本人执行。
+
+## 版本号说明
+
+APK 版本完全由 `package.json` 决定：
+
+- `version` → Android `versionName`，也是 APK 文件名里的 `v<版本>`
+- `versionCode` → Android `versionCode`，决定系统是否识别为升级，必须递增
+
+tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。要改 APK 版本，请直接改 `package.json` 后再发版。
 
 ## GitHub 仓库设置
 
@@ -35,16 +65,12 @@
 建议在 GitHub Actions 页面停用上游镜像工作流，只保留本分支工作流：
 
 - 找到 **Build**（对应 `.github/workflows/release.yml`），停用该工作流；这样 `master` 同步时不会再构建、打 tag、发 Release。
-- `publish-version-info.yml` 保持上游原样，未做代码改动。它监听任意 `release: published`，因此 `online` 的 Release 会正常向版本信息仓库发通知，这是预期行为：你的定制版本也会进入版本信息列表。该通知不会构建上游 APK。
+- `publish-version-info.yml` 保持上游原样，未做代码改动。它监听任意 `release: published`，因此 `online` 的 Release 会正常向版本信息仓库发通知，这是预期行为。该通知不会构建上游 APK。
 
-## 本地推送
+## 手动触发
 
-用户确认改动无误后，由用户本人执行推送；助手不会执行任何推送命令。
+如果 tag 已经推送但想重跑，可在 Actions 页面手动运行 **Build Online**，并填入已存在的 tag（必填）。
 
-```bash
-git add .
-git commit -m "构建: online 分支独立打包与发版工作流"
-git push origin online
-```
+## 是否需要开发分支
 
-推送完成后，到 GitHub Actions 页面查看 **Build Online** 运行记录，APK 会同时出现在该次运行的 Artifacts 和对应 Release 中。
+不需要强制新建开发分支：普通推送 `online` 已经不会打包。是否另建 `online-dev` 只取决于你自己的代码管理习惯。

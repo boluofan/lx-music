@@ -1,17 +1,17 @@
 name: Build Online
 
 # 文件名独立于上游镜像的 release.yml：GitHub 的 Disable workflow 按文件名生效，
-# 这样只需禁用上游那份，就能停掉 master 的构建而不影响 online 分支。
-# 本工作流只在 online 分支推送时构建 APK 并发版；master 留给上游同步。
+# 这样只需禁用上游那份，就能停掉 master 的构建而不影响本分支的 tag 发版。
+# 普通推送不打包、不发版；只有推送 v<版本>-online* 标签才构建 APK 并发 Release。
 on:
   push:
-    branches:
-      - online
+    tags:
+      - 'v*-online*'
   workflow_dispatch:
     inputs:
       tag:
-        description: '要发布的已有版本 tag（如 v1.9.4），留空则用 package.json 版本'
-        required: false
+        description: '要发布的已有 tag（如 v1.9.4-online），必填'
+        required: true
         type: string
 
 permissions:
@@ -28,6 +28,25 @@ jobs:
     steps:
       - name: Check out git repository
         uses: actions/checkout@v4
+        with:
+          # tag 推送时 github.ref 就是该 tag；手动触发时切到输入的已有 tag。
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Verify tag matches package version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          # 期望 tag 为 v<package.json 版本>-online，可带 .1 / .2 等重发后缀。
+          VERSION=$(node -p "require('./package.json').version")
+          EXPECT="v${VERSION}-online"
+          case "$TAG" in
+            "$EXPECT"|"$EXPECT".*) ;;
+            *)
+              echo "❌ tag=$TAG 与 package.json version=$VERSION 不匹配，期望以 $EXPECT 开头"
+              exit 1
+              ;;
+          esac
+          echo "✅ tag=$TAG 与版本 $VERSION 对齐"
 
       - name: Setup Env
         uses: ./.github/actions/setup
@@ -64,6 +83,9 @@ jobs:
     steps:
       - name: Check out git repository
         uses: actions/checkout@v4
+        with:
+          # tag 推送时 github.ref 就是该 tag；手动触发时切到输入的已有 tag。
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Download Artifacts
         uses: actions/download-artifact@v4
@@ -87,14 +109,13 @@ jobs:
       - name: Resolve release tag
         env:
           INPUT_TAG: ${{ inputs.tag }}
-          VERSION: ${{ env.PACKAGE_VERSION }}
-          SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          # 默认用带分支标识的 tag，避免与 master 镜像流程生成的 v<版本> 冲突。
+          # tag 推送时直接用该 tag；手动触发时用的是输入的已有 tag。
           if [ -n "$INPUT_TAG" ]; then
             TAG="$INPUT_TAG"
           else
-            TAG="v${VERSION}-online-${SHA:0:7}"
+            TAG="$REF_NAME"
           fi
           echo "RELEASE_TAG=$TAG" >> $GITHUB_ENV
 
