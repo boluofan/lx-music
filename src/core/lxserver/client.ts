@@ -26,6 +26,21 @@ export const getLxServerConfig = () => ({
 
 const getKey = (address: string, token: string) => `${address}\n${token}`
 
+/**
+ * 生成当前配置对应的验证标识，地址或 token 变更后与已保存值不匹配
+ */
+export const getLxServerVerifiedKey = (address: string, token: string) => getKey(normalizeAddress(address), token.trim())
+
+/**
+ * 配置是否已通过测试：地址、token 均非空且与测试通过时保存的标识一致
+ */
+export const isLxServerVerified = () => {
+  const { address, token } = getLxServerConfig()
+  if (!address || !token) return false
+  const saved = (settingState.setting['lxserver.verifiedKey'] ?? '').trim()
+  return !!saved && saved === getLxServerVerifiedKey(address, token)
+}
+
 export const setVerifiedUsername = (username: string | null, address?: string, token?: string) => {
   const config = getLxServerConfig()
   verifiedUsername = username

@@ -5,6 +5,7 @@ const defaultSetting: LX.AppSetting = {
   'common.apiSource': '',
   'lxserver.address': '',
   'lxserver.token': '',
+  'lxserver.verifiedKey': '',
   'common.sourceNameType': 'alias',
   'common.shareType': 'system',
   'common.isAgreePact': false,

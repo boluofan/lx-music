@@ -32,6 +32,11 @@ declare global {
       'lxserver.token': string
 
       /**
+       * lxserver 测试通过时绑定的地址与 token，配置变更后失效
+       */
+      'lxserver.verifiedKey': string
+
+      /**
        * 音源名称类型，原名、别名
        */
       'common.sourceNameType': 'alias' | 'real'

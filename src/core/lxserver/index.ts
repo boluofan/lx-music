@@ -1,6 +1,8 @@
 import settingState from '@/store/setting/state'
 import {
   getLxServerConfig,
+  getLxServerVerifiedKey,
+  isLxServerVerified,
   getMusicUrlFromLxServer,
   setVerifiedUsername,
   verifyLxServer,
@@ -81,4 +83,4 @@ global.state_event.on('configUpdated', (keys) => {
   })
 })
 
-export { verifyLxServer, setVerifiedUsername, getMusicUrlFromLxServer }
+export { verifyLxServer, setVerifiedUsername, getMusicUrlFromLxServer, isLxServerVerified, getLxServerVerifiedKey }

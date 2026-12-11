@@ -6,12 +6,14 @@ import SubTitle from '../../components/SubTitle'
 import CheckBox from '@/components/common/CheckBox'
 import { createStyle } from '@/utils/tools'
 import { setApiSource } from '@/core/apiSource'
+import { isLxServerVerified } from '@/core/lxserver'
 import { useI18n } from '@/lang'
 import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { useSettingValue } from '@/store/setting/hook'
 import { useStatus, useUserApiList } from '@/store/userApi'
 import Button from '../../components/Button'
 import UserApiEditModal, { type UserApiEditModalType } from './UserApiEditModal'
+import LxServerModal, { type LxServerModalType } from '../LxServer'
 import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 // import { importUserApi, removeUserApi } from '@/core/userApi'
@@ -28,18 +30,19 @@ const useActive = (id: string) => {
   return isActive
 }
 
-const Item = ({ id, name, desc, statusLabel, change }: {
+const Item = ({ id, name, desc, statusLabel, change, disabled }: {
   id: string
   name: string
   desc?: string
   statusLabel?: string
   change: (id: string) => void
+  disabled?: boolean
 }) => {
   const isActive = useActive(id)
   const theme = useTheme()
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
   return (
-    <CheckBox marginBottom={5} check={isActive} onChange={() => { change(id) }} need>
+    <CheckBox marginBottom={5} check={isActive} onChange={() => { change(id) }} need disabled={disabled}>
       <Text style={styles.sourceLabel}>
         {name}
         {
@@ -66,6 +69,15 @@ export default memo(() => {
   const userApiListRaw = useUserApiList()
   const apiStatus = useStatus()
   const apiSourceSetting = useSettingValue('common.apiSource')
+  // lxserver 需测试通过（地址+token 与已验证标识一致）后才允许勾选
+  const lxServerAddress = useSettingValue('lxserver.address')
+  const lxServerToken = useSettingValue('lxserver.token')
+  const lxServerVerifiedKey = useSettingValue('lxserver.verifiedKey')
+  const lxServerVerified = useMemo(
+    () => isLxServerVerified(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lxServerAddress, lxServerToken, lxServerVerifiedKey],
+  )
   const userApiList = useMemo(() => {
     const getApiStatus = () => {
       let status
@@ -94,6 +106,10 @@ export default memo(() => {
   const handleShow = () => {
     modalRef.current?.show()
   }
+  const lxServerModalRef = useRef<LxServerModalType>(null)
+  const handleShowLxServer = () => {
+    lxServerModalRef.current?.show()
+  }
 
   return (
     <SubTitle title={t('setting_basic_source')}>
@@ -101,15 +117,17 @@ export default memo(() => {
         {
           list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setApiSourceId} />)
         }
-        <Item name={t('setting_lxserver')} id="lxserver" key="lxserver" change={setApiSourceId} />
+        <Item name={t('setting_lxserver')} id="lxserver" key="lxserver" change={setApiSourceId} disabled={!lxServerVerified} />
         {
           userApiList.map(({ id, name, desc, statusLabel }) => <Item name={name} desc={desc} statusLabel={statusLabel} id={id} key={id} change={setApiSourceId} />)
         }
       </View>
       <View style={styles.btn}>
         <Button onPress={handleShow}>{t('setting_basic_source_user_api_btn')}</Button>
+        <Button onPress={handleShowLxServer}>{t('setting_lxserver_title')}</Button>
       </View>
       <UserApiEditModal ref={modalRef} />
+      <LxServerModal ref={lxServerModalRef} />
     </SubTitle>
   )
 })

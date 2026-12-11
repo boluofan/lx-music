@@ -3,7 +3,6 @@ import { memo } from 'react'
 import Theme from '../Theme'
 import Section from '../../components/Section'
 import Source from './Source'
-import LxServer from '../LxServer'
 import SourceName from './SourceName'
 import Language from './Language'
 import FontSize from './FontSize'
@@ -41,7 +40,6 @@ export default memo(() => {
       <FontSize />
       <ShareType />
       <Source />
-      <LxServer />
       <SourceName />
     </Section>
   )
