@@ -52,6 +52,17 @@ APK 版本完全由 `package.json` 决定：
 
 tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。要改 APK 版本，请直接改 `package.json` 后再发版。
 
+## 检测更新
+
+应用内的更新检测已改为只读取本仓库，不再回落到上游或其他镜像：
+
+1. 优先读取本仓库最新 Release 的 API；
+2. 失败时依次读取 `online` 分支的 `publish/version.json`（GitHub raw 与 jsDelivr 镜像）。
+
+下载链接固定指向本仓库的 Release，tag 为发布时的 `v<版本>-online`（含重发后缀时以版本信息里的 `tag` 为准）。
+
+发版工作流会在 Release 创建后把新版本写入 `online` 分支的 `publish/version.json` 并回写提交；该分支推送不会再次触发构建。
+
 ## GitHub 仓库设置
 
 需要在仓库的 Settings → Secrets and variables → Actions 中配置以下 Secrets（与上游 `release.yml` 使用的名称一致）：

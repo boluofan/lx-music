@@ -9,6 +9,7 @@ export interface VersionInfo {
   version: string
   desc: string
   history?: LX.VersionInfo[]
+  tag?: string
 }
 
 export interface InitState {

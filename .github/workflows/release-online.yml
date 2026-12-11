@@ -93,6 +93,9 @@ jobs:
           path: ./artifacts
           merge-multiple: true
 
+      - name: Save release notes
+        run: cp ./publish/changeLog.md "${RUNNER_TEMP}/release-notes.md"
+
       - name: Generate file MD5
         run: |
           echo -e '\n### File MD5\n```' >> ./publish/changeLog.md
@@ -137,3 +140,41 @@ jobs:
             artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-universal.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update version info on online branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ env.PACKAGE_VERSION }}
+          TAG: ${{ env.RELEASE_TAG }}
+          NOTES_FILE: ${{ runner.temp }}/release-notes.md
+          BRANCH: online
+        run: |
+          # 应用内检测更新读取 online 分支的 publish/version.json，发版后同步写入新版本。
+          git fetch origin "$BRANCH"
+          OLD_JSON=$(git show "origin/$BRANCH:publish/version.json" 2>/dev/null || echo '{"history":[]}')
+          DESC=$(cat "$NOTES_FILE")
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+          VERSION="$VERSION" TAG="$TAG" DESC="$DESC" OLD_JSON="$OLD_JSON" node <<'NODE'
+          const fs = require('fs')
+          const version = process.env.VERSION
+          const tag = process.env.TAG
+          const desc = process.env.DESC.trim()
+          const old = JSON.parse(process.env.OLD_JSON || '{"history":[]}')
+          const history = Array.isArray(old.history) ? old.history : []
+          const next = {
+            version,
+            tag,
+            desc,
+            history: [{ version, tag, desc }, ...history.filter(item => item.version !== version)],
+          }
+          fs.writeFileSync('publish/version.json', JSON.stringify(next) + '\n')
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add publish/version.json
+          if git diff --staged --quiet; then
+            echo "版本信息已是最新，无需回写"
+          else
+            git commit -m "构建: 更新版本信息至 $VERSION"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
+          fi

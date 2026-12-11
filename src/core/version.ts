@@ -23,11 +23,12 @@ export const checkUpdate = async() => {
   versionActions.setVersionInfo({ status: 'checking' })
   let versionInfo: InitState['versionInfo'] = { ...versionState.versionInfo }
   try {
-    const { version, desc, history } = await getVersionInfo()
+    const { version, desc, history, tag } = await getVersionInfo()
     versionInfo.newVersion = {
       version,
       desc,
       history,
+      tag,
     }
   } catch (err) {
     versionInfo.newVersion = {
@@ -75,7 +76,7 @@ export const downloadUpdate = () => {
   downloadNewVersion(versionState.versionInfo.newVersion!.version, (total: number, current: number) => {
     // console.log(total, current)
     versionActions.setProgress({ total, current })
-  }).then(() => {
+  }, versionState.versionInfo.newVersion!.tag).then(() => {
     versionActions.setVersionInfo({ status: 'downloaded' })
   }).catch(() => {
     versionActions.setVersionInfo({ status: 'error' })
