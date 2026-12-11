@@ -1,6 +1,8 @@
-name: Setup
-description: Setup Env
+name: Upload artifacts
+description: 上传构建产物 APK
 
+# artifact 仅用于同一 run 内 release job 中转，发布到 Release 后无长期保留价值。
+# 显式设为 1 天，避免默认 90 天保留期累积占用 Actions 存储配额导致资源耗尽。
 runs:
   using: composite
   steps:
@@ -10,6 +12,7 @@ runs:
       with:
         name: app-v${{ env.PACKAGE_VERSION }}-arm64-v8a-release
         path: android/app/build/outputs/apk/release/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-arm64-v8a.apk
+        retention-days: 1
 
     - name: Upload Artifact armeabi-v7a
       if: env.PACKAGE_TYPE == null
@@ -17,6 +20,7 @@ runs:
       with:
         name: app-v${{ env.PACKAGE_VERSION }}-armeabi-v7a-release
         path: android/app/build/outputs/apk/release/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-armeabi-v7a.apk
+        retention-days: 1
 
     - name: Upload Artifact universal
       if: env.PACKAGE_TYPE != 'Android_SL'
@@ -24,6 +28,7 @@ runs:
       with:
         name: app-v${{ env.PACKAGE_VERSION }}-universal-release
         path: android/app/build/outputs/apk/release/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-universal.apk
+        retention-days: 1
 
     - name: Upload Artifact x86_64
       if: env.PACKAGE_TYPE == null
@@ -31,6 +36,7 @@ runs:
       with:
         name: app-v${{ env.PACKAGE_VERSION }}-x86_64-release
         path: android/app/build/outputs/apk/release/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-x86_64.apk
+        retention-days: 1
 
     - name: Upload Artifact x86
       if: env.PACKAGE_TYPE == null
@@ -38,3 +44,4 @@ runs:
       with:
         name: app-v${{ env.PACKAGE_VERSION }}-x86-release
         path: android/app/build/outputs/apk/release/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-x86.apk
+        retention-days: 1
