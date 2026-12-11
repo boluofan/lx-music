@@ -30,19 +30,18 @@ const useActive = (id: string) => {
   return isActive
 }
 
-const Item = ({ id, name, desc, statusLabel, change, disabled }: {
+const Item = ({ id, name, desc, statusLabel, change }: {
   id: string
   name: string
   desc?: string
   statusLabel?: string
   change: (id: string) => void
-  disabled?: boolean
 }) => {
   const isActive = useActive(id)
   const theme = useTheme()
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
   return (
-    <CheckBox marginBottom={5} check={isActive} onChange={() => { change(id) }} need disabled={disabled}>
+    <CheckBox marginBottom={5} check={isActive} onChange={() => { change(id) }} need>
       <Text style={styles.sourceLabel}>
         {name}
         {
@@ -117,7 +116,11 @@ export default memo(() => {
         {
           list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setApiSourceId} />)
         }
-        <Item name={t('setting_lxserver')} id="lxserver" key="lxserver" change={setApiSourceId} disabled={!lxServerVerified} />
+        {
+          lxServerVerified
+            ? <Item name={t('setting_lxserver')} id="lxserver" key="lxserver" change={setApiSourceId} />
+            : null
+        }
         {
           userApiList.map(({ id, name, desc, statusLabel }) => <Item name={name} desc={desc} statusLabel={statusLabel} id={id} key={id} change={setApiSourceId} />)
         }
