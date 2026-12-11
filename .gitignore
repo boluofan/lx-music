@@ -66,3 +66,12 @@ buck-out/
 
 # testing
 /coverage
+
+# WorkBuddy 项目数据（本地保留，不入库）
+/.workbuddy/
+
+# 本地 Metro 打包写入 android/app 的产物，不需要提交
+/android/app/src/main/assets/index.android.bundle
+/android/app/src/main/res/drawable-*/node_modules_*
+/android/app/src/main/res/drawable-*/src_*
+/android/app/src/main/res/raw/
