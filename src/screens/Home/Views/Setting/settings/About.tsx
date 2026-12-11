@@ -20,25 +20,25 @@ export default memo(() => {
   const theme = useTheme()
   const t = useI18n()
   const openHomePage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile#readme')
+    void openUrl('https://github.com/boluofan/lx-music#readme')
   }
   const openIssuePage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile/issues?q=is%3Aissue+')
+    void openUrl('https://github.com/boluofan/lx-music/issues?q=is%3Aissue+')
   }
   const openGHReleasePage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile/releases')
+    void openUrl('https://github.com/boluofan/lx-music/releases')
   }
   const openFAQPage = () => {
     void openUrl('https://lyswhut.github.io/lx-music-doc/mobile/faq')
   }
   // const openIssuesPage = () => {
-  //   openUrl('https://github.com/lyswhut/lx-music-mobile/issues')
+  //   openUrl('https://github.com/boluofan/lx-music/issues')
   // }
   const openPactModal = () => {
     showPactModal()
   }
   const openPartPage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile#%E9%A1%B9%E7%9B%AE%E5%8D%8F%E8%AE%AE')
+    void openUrl('https://github.com/boluofan/lx-music#%E9%A1%B9%E7%9B%AE%E5%8D%8F%E8%AE%AE')
   }
 
   // const goToQQGroup = () => {
@@ -65,7 +65,7 @@ export default memo(() => {
       <View style={styles.part}>
         <Text style={styles.text} >本软件完全免费，代码已开源。开源地址：</Text>
         <TouchableOpacity onPress={openHomePage}>
-          <Text style={textLinkStyle}>https://github.com/lyswhut/lx-music-mobile</Text>
+          <Text style={textLinkStyle}>https://github.com/boluofan/lx-music</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.part}>
@@ -112,7 +112,7 @@ export default memo(() => {
       </View>
       <View style={styles.part}>
         <Text style={styles.text}>By: </Text>
-        <Text style={styles.text}>落雪无痕</Text>
+        <Text style={styles.text}>boluofan（基于 LX Music 二次开发）</Text>
       </View>
     </Section>
   )
