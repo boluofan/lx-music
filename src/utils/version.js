@@ -17,6 +17,41 @@ const UPDATE_OWNER = 'boluofan'
 const UPDATE_REPO = 'lx-music'
 const UPDATE_BRANCH = 'online'
 
+// GitHub 下载代理前缀，按国内实测速度从快到慢排列；直连作为最后的兜底。
+// 用法：代理前缀 + 原始 github.com 链接。
+const DOWNLOAD_PROXIES = [
+  'https://gh.monlor.com/',
+  'https://gh-proxy.org/',
+  'https://gh-proxy.com/',
+  'https://ghproxy.net/',
+]
+
+// 各下载源历史成功/失败次数，用于把不稳定的源排到后面。
+const proxyStats = new Map()
+const recordResult = (url, success) => {
+  const stat = proxyStats.get(url) || { success: 0, fail: 0 }
+  if (success) ++stat.success
+  else ++stat.fail
+  proxyStats.set(url, stat)
+}
+const stability = (url) => {
+  const stat = proxyStats.get(url)
+  if (!stat) return 1
+  const total = stat.success + stat.fail
+  if (total < 2) return 1
+  return stat.success / total
+}
+
+// 下载前用 Range 请求探测各源前 64KB，以耗时近似速度。
+const PROBE_BYTES = 65536
+const probe = (url) => new Promise((resolve) => {
+  const start = Date.now()
+  httpGet(url, { headers: { Range: `bytes=0-${PROBE_BYTES - 1}` }, timeout: 8000 }, (err, resp) => {
+    const ok = !err && resp && (resp.statusCode === 200 || resp.statusCode === 206)
+    resolve({ url, ok: !!ok, latency: ok ? Date.now() - start : Infinity })
+  })
+})
+
 const address = [
   [`https://api.github.com/repos/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`, 'github'],
   [`https://raw.githubusercontent.com/${UPDATE_OWNER}/${UPDATE_REPO}/${UPDATE_BRANCH}/publish/version.json`, 'direct'],
@@ -99,35 +134,58 @@ let apkSavePath
 export const downloadNewVersion = async(version, onDownload = noop, tag) => {
   const abi = await getTargetAbi()
   const releaseTag = tag || `v${version}-online`
-  const url = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/download/${releaseTag}/${name}-v${version}-${abi}.apk`
-  let savePath = temporaryDirectoryPath + '/lx-music-mobile.apk'
+  const rawUrl = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/download/${releaseTag}/${name}-v${version}-${abi}.apk`
+  // 代理优先、直连兜底；代理前缀直接拼在原链接前。
+  const candidates = [...DOWNLOAD_PROXIES.map(prefix => `${prefix}${rawUrl}`), rawUrl]
+  const savePath = temporaryDirectoryPath + '/lx-music-mobile.apk'
 
   if (downloadJobId) stopDownload(downloadJobId)
 
-  const { jobId, promise } = downloadFile(url, savePath, {
-    progressInterval: 500,
-    connectionTimeout: 20000,
-    readTimeout: 30000,
-    begin({ statusCode, contentLength }) {
-      onDownload(contentLength, 0)
-      // switch (statusCode) {
-      //   case 200:
-      //   case 206:
-      //     break
-      //   default:
-      //     onDownload(null, contentLength, 0)
-      //     break
-      // }
-    },
-    progress({ contentLength, bytesWritten }) {
-      onDownload(contentLength, bytesWritten)
-    },
-  })
-  downloadJobId = jobId
-  return promise.then(() => {
-    apkSavePath = savePath
-    return updateApp()
-  })
+  // 并发探测各源，按可用性、历史稳定度、延迟排序；探测全失败时退回预设顺序。
+  const probed = await Promise.all(candidates.map(probe))
+  const ranked = probed.some(item => item.ok)
+    ? probed.slice().sort((a, b) => {
+      if (a.ok !== b.ok) return a.ok ? -1 : 1
+      const sa = stability(a.url)
+      const sb = stability(b.url)
+      if (sa !== sb) return sb - sa
+      return a.latency - b.latency
+    }).map(item => item.url)
+    : candidates
+
+  let lastError
+  for (const url of ranked) {
+    try {
+      const { jobId, promise } = downloadFile(url, savePath, {
+        progressInterval: 500,
+        connectionTimeout: 20000,
+        readTimeout: 30000,
+        begin({ contentLength }) {
+          onDownload(contentLength, 0)
+        },
+        progress({ contentLength, bytesWritten }) {
+          onDownload(contentLength, bytesWritten)
+        },
+      })
+      downloadJobId = jobId
+      const result = await promise
+      downloadJobId = null
+      // RNFS 收到 404/500 也会 resolve，必须手动检查状态码，避免把错误页当成 APK。
+      if (result.statusCode !== 200 && result.statusCode !== 206) {
+        recordResult(url, false)
+        lastError = new Error(`download failed: HTTP ${result.statusCode}`)
+        continue
+      }
+      recordResult(url, true)
+      apkSavePath = savePath
+      return updateApp()
+    } catch (err) {
+      recordResult(url, false)
+      lastError = err
+      downloadJobId = null
+    }
+  }
+  throw lastError || new Error('download failed')
 }
 
 export const updateApp = async() => {

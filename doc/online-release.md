@@ -61,6 +61,19 @@ tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。�
 
 下载链接固定指向本仓库的 Release，tag 为发布时的 `v<版本>-online`（含重发后缀时以版本信息里的 `tag` 为准）。
 
+### 下载代理源
+
+下载 APK 时内置了 4 个 GitHub 加速代理，按国内实测速度从快到慢排列：
+
+1. `https://gh.monlor.com/`
+2. `https://gh-proxy.org/`
+3. `https://gh-proxy.com/`
+4. `https://ghproxy.net/`
+
+逻辑参考 `music-tv` 的 `UpdateRepository`：下载前并发用 Range 请求探测各源前 64KB，按可用性、历史稳定度、延迟排序，然后从最优源整包下载；某个源失败（网络错误或非 200/206 状态码）会自动切换到下一个，全部失败才提示错误。直连作为最后兜底。代理前缀只用于 `github.com` 的 Release 下载，不影响更新检查接口。
+
+实测剔除了 `ghfast.top`（出现过 15 秒超时）。代理服务可用性会变化，源码顶部 `DOWNLOAD_PROXIES` 可随时调整顺序或替换。
+
 发版工作流会在 Release 创建后把新版本写入 `online` 分支的 `publish/version.json` 并回写提交；该分支推送不会再次触发构建。
 
 ## GitHub 仓库设置
