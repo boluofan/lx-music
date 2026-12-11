@@ -7,8 +7,6 @@ on:
 
 jobs:
   dispatch:
-    # 只通知上游版本信息仓库；online 分支自定义构建的 Release 不参与。
-    if: github.event_name == 'workflow_dispatch' || github.event.release.target_commitish == 'master'
     runs-on: ubuntu-latest
     steps:
       - name: Repository Dispatch

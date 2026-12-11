@@ -32,10 +32,10 @@
 - `KEYSTORE_PASSWORD`
 - `KEYSTORE_KEY_PASSWORD`
 
-建议同时禁用上游镜像工作流，只保留本分支工作流：
+建议在 GitHub Actions 页面停用上游镜像工作流，只保留本分支工作流：
 
-- 在 Actions 页面找到 **Build**（对应 `.github/workflows/release.yml`），停用该工作流；
-- `publish-version-info.yml` 已加条件，只有 `master` 上的 Release 才会通知上游版本信息仓库，`online` 的 Release 不会触发。
+- 找到 **Build**（对应 `.github/workflows/release.yml`），停用该工作流；这样 `master` 同步时不会再构建、打 tag、发 Release。
+- `publish-version-info.yml` 保持上游原样，未做代码改动。它监听任意 `release: published`，所以 `online` 的 Release 仍会向版本信息仓库发一次通知；该通知不会构建上游 APK。如果连这个通知也不想要，可以把 **Publish NPM Version Info** 工作流也一并停用，而不是改文件。
 
 ## 本地推送
 
