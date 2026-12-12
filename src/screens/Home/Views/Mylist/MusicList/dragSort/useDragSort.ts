@@ -140,7 +140,9 @@ export const useDragSort = ({
       // 行：垂直位移 / 行高；列：水平位移 / 列宽（用真实列表宽度算出的列宽）。
       let rowDelta = Math.round(dy / itemHeight)
       let colDelta = 0
-      if (rowNumNow > 1) colDelta = Math.round(dx / colWidth)
+      // listWidth 在首次 onLayout 前为 0，此时 colWidth 也是 0，
+      // dx / 0 会得到 Infinity/NaN，导致竖向拖拽也被误判成跨列，必须加保护。
+      if (rowNumNow > 1 && colWidth > 0) colDelta = Math.round(dx / colWidth)
 
       // 目标行列先各自 clamp 再合成 index，避免横向越界时串到上/下一行。
       // 例：左列(fromCol=0)向左拖 colDelta=-1，应停在本行左列，而不是跳到上一行右列。
@@ -154,9 +156,22 @@ export const useDragSort = ({
 
       if (toIndex !== drag.toIndex) {
         drag.toIndex = toIndex
+        // 每次都从原始列表重建，保证幂等：源项始终来自 fromIndex，
+        // 不会因 toIndex 连续变化而在上一次的重排结果上叠加交换。
         const next = [...currentList]
-        const [movedItem] = next.splice(drag.fromIndex, 1)
-        next.splice(toIndex, 0, movedItem)
+        if (rowNumNow > 1) {
+          // 横屏双列：线性下标与视觉网格一一对应（index = 行 * 2 + 列）。
+          // 不能像竖屏那样 splice 插入——插入会把中间的歌整体推移一位，
+          // 在双列下表现为目标行另一列的歌被挤到相邻行（即"右侧歌曲被切换"）。
+          // 改为直接交换源、目标两个下标，另一列的歌完全不动。
+          const temp = next[drag.fromIndex]
+          next[drag.fromIndex] = next[toIndex]
+          next[toIndex] = temp
+        } else {
+          // 竖屏单列保持不变：移除源项后插入到目标位置，中间的歌顺次让位。
+          const [movedItem] = next.splice(drag.fromIndex, 1)
+          next.splice(toIndex, 0, movedItem)
+        }
         setDisplayList(next)
         setDraggingIndex(toIndex)
       }
@@ -174,13 +189,26 @@ export const useDragSort = ({
       const drag = dragRef.current
       if (!drag) return
       const { fromIndex, toIndex, item, listId: targetListId, moved } = drag
+      const isMultiRow = (rowNumRef.current || 1) > 1
       resetDrag()
       if (!moved) {
         // 长按未拖动：按原有行为进入多选并选中当前歌曲
         onMultiSelectRef.current(item, fromIndex)
       } else if (toIndex !== fromIndex) {
-        // 松手落位：position 为移除源项后的插入下标，直接传目标索引即可
-        void updateListMusicPosition(targetListId, toIndex, [item.id])
+        if (isMultiRow) {
+          // 横屏双列：交换语义只动这两首，右列不能跟着错位。
+          // 底层 API 是「先移除传入的 id，再按给定顺序插到 position」，
+          // 从 position=0 传入完整目标顺序即可精确落位为交换结果。
+          const next = [...listRef.current]
+          const temp = next[fromIndex]
+          next[fromIndex] = next[toIndex]
+          next[toIndex] = temp
+          void updateListMusicPosition(targetListId, 0, next.map(m => m.id))
+        } else {
+          // 竖屏单列：保持原有「按目标位置移动单首」的落位方式，
+          // 与上游其他调用点语义一致，不用整列表覆盖。
+          void updateListMusicPosition(targetListId, toIndex, [item.id])
+        }
       }
     },
     onPanResponderTerminate: () => {

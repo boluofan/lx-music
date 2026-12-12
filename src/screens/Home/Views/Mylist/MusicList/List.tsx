@@ -1,5 +1,5 @@
 import { playList } from '@/core/player/player'
-import { useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { useCallback, useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react'
 import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
 
 import listState from '@/store/list/state'
@@ -293,7 +293,15 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       />
     </DraggableRow>
   )
-  const getkey: FlatListType['keyExtractor'] = item => item.id
+  // 始终用「位置」作为 key：多列 FlatList 默认把一行两首歌的 id 拼成行 key，
+  // 一旦重排，key 变化会导致行组件卸载重建，正在接管手势的 PanResponder 被销毁，
+  // 表现为拖拽卡住。而若只在拖拽时切换成位置 key，长按触发的瞬间 key 全量变化，
+  // 同样会重建组件、丢失手势（长按浮起后必须松手再点才能拖）。
+  // 因此固定用位置 key，长按→浮起→重排→落位全程组件复用，手势不中断。
+  const getkey: FlatListType['keyExtractor'] = useCallback(
+    (_item: LX.Music.MusicInfo, index: number) => `music-slot-${index}`,
+    [],
+  )
   const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
     return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
   }
