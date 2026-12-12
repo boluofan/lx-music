@@ -258,6 +258,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     isDragging,
     panHandlers,
     handleLongPress: onDragLongPress,
+    handlePressOut,
     draggingIndex,
     translateY,
     translateX,
@@ -284,6 +285,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
         activeIndex={activeIndex}
         onPress={handlePress}
         onLongPress={onDragLongPress}
+        // 纯长按松手未拖动时进入多选；拖拽场景由 PanResponder 处理落位
+        onPressOut={handlePressOut}
         onShowMenu={onShowMenu}
         selectedList={selectedList}
         // 外层包装层已占满列宽，这里让列表项相对包装层占满，避免百分比基准塌陷
