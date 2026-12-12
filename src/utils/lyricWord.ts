@@ -37,9 +37,17 @@ const parseLineTime = (line: string, isMsTime: boolean): number | null => {
   return parseInt(parts[0]) * 3600000 + parseInt(parts[1]) * 60000 + parseInt(sec) * 1000 + parseInt(ms)
 }
 
+// 逐字歌词的解析结果缓存：所有歌词行共享同一份解析结果，
+// 避免 N 行组件各自重复解析整首歌（切歌时尤其明显）。
+let cachedSource: string | null | undefined
+let cachedMap = new Map<number, LyricWord[]>()
+
 // 解析整段逐字歌词，返回 Map<行起始时间ms, 逐字数组>。
 export const parseWordLyric = (lxlrc: string | null | undefined): Map<number, LyricWord[]> => {
+  if (lxlrc === cachedSource) return cachedMap
+  cachedSource = lxlrc
   const result = new Map<number, LyricWord[]>()
+  cachedMap = result
   if (!lxlrc) return result
   const isMsTime = MS_TIME_EXP.test(lxlrc)
   for (const rawLine of lxlrc.split(/\r\n|\n|\r/)) {
@@ -99,11 +107,17 @@ const parseColor = (color: string): [number, number, number, number] => {
   ]
 }
 
-// 两种颜色间线性插值，用于"正在唱的字"平滑过渡。
-export const lerpColor = (from: string, to: string, ratio: number): string => {
+// 创建颜色插值器：把两端的 rgb 解析只做一次，返回的函数在每帧只做数值运算，
+// 避免逐字高亮刷新时对每个字重复执行正则解析。
+export const createColorLerper = (from: string, to: string): ((ratio: number) => string) => {
   const a = parseColor(from)
   const b = parseColor(to)
-  const r = Math.max(0, Math.min(1, ratio))
-  const mix = (i: number) => Math.round(a[i] + (b[i] - a[i]) * r)
-  return `rgba(${mix(0)}, ${mix(1)}, ${mix(2)}, ${(a[3] + (b[3] - a[3]) * r).toFixed(3)})`
+  const dr = b[0] - a[0]
+  const dg = b[1] - a[1]
+  const db = b[2] - a[2]
+  const da = b[3] - a[3]
+  return (ratio: number) => {
+    const r = ratio <= 0 ? 0 : ratio >= 1 ? 1 : ratio
+    return `rgba(${Math.round(a[0] + dr * r)}, ${Math.round(a[1] + dg * r)}, ${Math.round(a[2] + db * r)}, ${(a[3] + da * r).toFixed(3)})`
+  }
 }
