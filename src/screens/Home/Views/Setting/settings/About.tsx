@@ -29,7 +29,7 @@ export default memo(() => {
     void openUrl('https://github.com/boluofan/lx-music/releases')
   }
   const openFAQPage = () => {
-    void openUrl('https://github.com/boluofan/lx-music#%E4%BD%BF%E7%94%A8%E6%8F%90%E7%A4%BA')
+    void openUrl('https://lyswhut.github.io/lx-music-doc/mobile/faq')
   }
   // const openIssuesPage = () => {
   //   openUrl('https://github.com/boluofan/lx-music/issues')
@@ -75,9 +75,9 @@ export default memo(() => {
         </TouchableOpacity>
       </View>
       <View style={styles.part}>
-        <Text style={styles.text} >项目说明与常见问题可查看：</Text>
+        <Text style={styles.text} >自定义音源等通用功能的使用说明可查看：</Text>
         <TouchableOpacity onPress={openFAQPage}>
-          <Text style={textLinkStyle}>项目 README</Text>
+          <Text style={textLinkStyle}>功能文档</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.part}>
