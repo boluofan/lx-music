@@ -59,6 +59,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const currentListIdRef = useRef('')
   const waitJumpListPositionRef = useRef(false)
   const rowInfo = useRef(getRowInfo())
+  // 列表容器真实宽度，用于横屏拖拽时计算每列宽度（不能用屏幕宽度，左侧有导航栏）
+  const [listWidth, setListWidth] = useState(0)
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const isShowInterval = useSettingValue('list.isShowInterval')
   // console.log('render music list')
@@ -264,6 +266,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     list: currentList,
     itemHeight: ITEM_HEIGHT,
     rowNum: rowInfo.current.rowNum ?? 1,
+    listWidth,
     onMultiSelect: handleLongPress,
   })
 
@@ -294,11 +297,17 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
     return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
   }
+  const handleLayout: FlatListType['onLayout'] = ({ nativeEvent }) => {
+    const width = Math.round(nativeEvent.layout.width)
+    // 仅在宽度真正变化时更新，避免其他布局事件触发无谓重渲染
+    setListWidth(prev => prev === width ? prev : width)
+  }
 
   return (
     <FlatList
       ref={flatListRef}
       onScroll={handleScroll}
+      onLayout={handleLayout}
       style={styles.list}
       data={listData}
       scrollEnabled={!isDragging}

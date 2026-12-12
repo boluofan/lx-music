@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { Animated, Dimensions, PanResponder } from 'react-native'
+import { Animated, PanResponder } from 'react-native'
 import { updateListMusicPosition } from '@/core/list'
 
 interface DragSortOptions {
@@ -11,6 +11,9 @@ interface DragSortOptions {
   itemHeight: number
   // 每行列数：竖屏 1，横屏 2
   rowNum: number
+  // 列表容器的实际宽度（px）。横屏左侧有导航栏，不能用屏幕宽度代替，
+  // 否则每列宽度偏大导致横向落点判定错位。
+  listWidth: number
   // 长按未拖动时进入多选的回调，保留原有交互
   onMultiSelect: (item: LX.Music.MusicInfo, index: number) => void
 }
@@ -45,6 +48,7 @@ export const useDragSort = ({
   list,
   itemHeight,
   rowNum,
+  listWidth,
   onMultiSelect,
 }: DragSortOptions) => {
   // 用 ref 持有最新值，避免 PanResponder 闭包捕获到旧数据
@@ -65,8 +69,7 @@ export const useDragSort = ({
   const translateY = useRef(new Animated.Value(0)).current
   const translateX = useRef(new Animated.Value(0)).current
 
-  const screenWidth = Dimensions.get('window').width
-  const colWidth = screenWidth / (rowNum || 1)
+  const colWidth = listWidth / (rowNum || 1)
 
   const resetDrag = useCallback(() => {
     dragRef.current = null
@@ -129,18 +132,25 @@ export const useDragSort = ({
 
       const rowNumNow = rowNumRef.current || 1
       const currentList = listRef.current
-      // 垂直位移换算为跨越的行数
-      const rowDelta = Math.round(dy / itemHeight)
-      // 横屏两列时，水平位移决定落在左侧还是右侧
+      // 源项在网格中的行列位置。行号 = floor(index / 列数)，列号 = index % 列数
+      const fromRow = Math.floor(drag.fromIndex / rowNumNow)
+      const fromCol = drag.fromIndex % rowNumNow
+
+      // 位移换算为跨越的行数、列数。
+      // 行：垂直位移 / 行高；列：水平位移 / 列宽（用真实列表宽度算出的列宽）。
+      let rowDelta = Math.round(dy / itemHeight)
       let colDelta = 0
-      if (rowNumNow > 1) {
-        const half = colWidth / 2
-        colDelta = dx > half ? 1 : dx < -half ? -1 : 0
-      }
-      const toIndex = Math.max(0, Math.min(
-        currentList.length - 1,
-        drag.fromIndex + rowDelta * rowNumNow + colDelta,
+      if (rowNumNow > 1) colDelta = Math.round(dx / colWidth)
+
+      // 目标行列先各自 clamp 再合成 index，避免横向越界时串到上/下一行。
+      // 例：左列(fromCol=0)向左拖 colDelta=-1，应停在本行左列，而不是跳到上一行右列。
+      const toRow = Math.max(0, Math.min(
+        Math.ceil(currentList.length / rowNumNow) - 1,
+        fromRow + rowDelta,
       ))
+      const toCol = Math.max(0, Math.min(rowNumNow - 1, fromCol + colDelta))
+      let toIndex = toRow * rowNumNow + toCol
+      if (toIndex >= currentList.length) toIndex = currentList.length - 1
 
       if (toIndex !== drag.toIndex) {
         drag.toIndex = toIndex
@@ -151,9 +161,14 @@ export const useDragSort = ({
         setDraggingIndex(toIndex)
       }
 
-      // 让浮起的项视觉上跟随手指：补偿它在重排后数组中位置的偏移
-      translateY.setValue(dy - ((drag.toIndex - drag.fromIndex) / rowNumNow) * itemHeight)
-      translateX.setValue(rowNumNow > 1 ? dx - colDelta * colWidth : 0)
+      // 让浮起项视觉上跟随手指：减去重排后它自身行列位置带来的跳变。
+      // 重排后浮起项位于 (toRow, toCol)，相对源位置 (fromRow, fromCol) 移动了
+      // (toRow-fromRow) 行、(toCol-fromCol) 列，这部分位移已由数组重排体现，
+      // 需要从手指位移里扣掉，剩下的才是跟手的偏移。
+      const toRowNow = Math.floor(toIndex / rowNumNow)
+      const toColNow = toIndex % rowNumNow
+      translateY.setValue(dy - (toRowNow - fromRow) * itemHeight)
+      translateX.setValue(rowNumNow > 1 ? dx - (toColNow - fromCol) * colWidth : 0)
     },
     onPanResponderRelease: () => {
       const drag = dragRef.current
