@@ -29,6 +29,10 @@ interface Segment {
   color: string
 }
 
+// 当前演唱行相对其他行的字号放大倍率，用于突出当前行。
+// 只放大字号、不放大行高，避免切行时行高跳动影响歌词自动居中。
+const ACTIVE_LINE_SCALE = 1.15
+
 // 把一行逐字歌词按当前进度压缩为少数几个片段：
 // 已唱完的字合并为一个片段、未唱到的合并为一个片段，只有正在过渡的字独占片段。
 // 常规情况下 N 个字只需要 3 个 Text 节点，大幅降低逐帧 reconcile 成本。
@@ -101,19 +105,23 @@ const WordHighlightText = ({
   active,
   highlightColor,
   normalColor,
+  size,
   ...textProps
 }: WordHighlightTextProps) => {
   const lxlrc = useSharedWordLyric()
   const wordMap = useMemo(() => parseWordLyric(lxlrc), [lxlrc])
   const words = useMemo(() => findWords(wordMap, lineTime), [wordMap, lineTime])
+  // 当前行字号放大以突出显示；行高沿用传入值，保持布局稳定
+  const displaySize = size == null ? size : size * (active ? ACTIVE_LINE_SCALE : 1)
 
   if (!active || !words) {
-    return <AnimatedColorText {...textProps}>{text}</AnimatedColorText>
+    return <AnimatedColorText {...textProps} size={displaySize}>{text}</AnimatedColorText>
   }
 
   return (
     <ActiveWordLine
       {...textProps}
+      size={displaySize}
       words={words}
       highlightColor={highlightColor}
       normalColor={normalColor}
