@@ -273,7 +273,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       draggingIndex={draggingIndex}
       panHandlers={panHandlers}
       translateY={translateY}
-      translateX={translateX}>
+      translateX={translateX}
+      rowWidth={rowInfo.current.rowWidth}>
       <ListItem
         item={item}
         index={index}
@@ -282,7 +283,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
         onLongPress={onDragLongPress}
         onShowMenu={onShowMenu}
         selectedList={selectedList}
-        rowInfo={rowInfo.current}
+        // 外层包装层已占满列宽，这里让列表项相对包装层占满，避免百分比基准塌陷
+        rowInfo={{ ...rowInfo.current, rowWidth: '100%' }}
         isShowAlbumName={isShowAlbumName}
         isShowInterval={isShowInterval}
       />
