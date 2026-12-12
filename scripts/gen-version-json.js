@@ -33,15 +33,16 @@ try {
 }
 
 const history = Array.isArray(old.history) ? old.history : []
-// 当前版本作为新条目置顶；按版本号去重，兼容旧格式（无 versionCode）的同版本条目，
-// 避免格式升级或重复发布时同一版本堆叠多条。
+// 只保留本项目版本：带 versionCode 的条目。上游历史（无该字段）在本次生成时一次性剔除，
+// 避免应用内更新弹窗继续显示上游的变更记录。
+// 当前版本作为新条目置顶；按版本号去重，避免重复发布时同一版本堆叠多条。
 const entry = { version, versionCode, tag, desc }
 const next = {
   version,
   versionCode,
   tag,
   desc,
-  history: [entry, ...history.filter(item => item.version !== version)],
+  history: [entry, ...history.filter(item => item.version !== version && item.versionCode != null)],
 }
 
 fs.writeFileSync(output, JSON.stringify(next) + '\n')
