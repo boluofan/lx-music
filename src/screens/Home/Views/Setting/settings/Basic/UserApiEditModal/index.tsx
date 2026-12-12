@@ -96,7 +96,7 @@ export default forwardRef<UserApiEditModalType, {}>((props, ref) => {
   }
 
   const openFAQPage = () => {
-    void openUrl('https://lyswhut.github.io/lx-music-doc/mobile/custom-source')
+    void openUrl('https://github.com/boluofan/lx-music#%E4%BD%BF%E7%94%A8%E6%8F%90%E7%A4%BA')
   }
 
   return (
