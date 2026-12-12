@@ -14,6 +14,8 @@ import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
 import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
+import { useDragSort } from './dragSort/useDragSort'
+import DraggableRow from './dragSort/DraggableRow'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfo>
 
@@ -248,20 +250,43 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     void saveListPosition(listState.activeListId, nativeEvent.contentOffset.y)
   }
 
+  // 长按拖拽排序：未拖动松手仍走原 handleLongPress 多选逻辑，拖动松手则重排并持久化
+  const {
+    listData,
+    isDragging,
+    panHandlers,
+    handleLongPress: onDragLongPress,
+    draggingIndex,
+    translateY,
+    translateX,
+  } = useDragSort({
+    listId: listState.activeListId,
+    list: currentList,
+    itemHeight: ITEM_HEIGHT,
+    rowNum: rowInfo.current.rowNum ?? 1,
+    onMultiSelect: handleLongPress,
+  })
 
   const renderItem: FlatListType['renderItem'] = ({ item, index }) => (
-    <ListItem
-      item={item}
+    <DraggableRow
       index={index}
-      activeIndex={activeIndex}
-      onPress={handlePress}
-      onLongPress={handleLongPress}
-      onShowMenu={onShowMenu}
-      selectedList={selectedList}
-      rowInfo={rowInfo.current}
-      isShowAlbumName={isShowAlbumName}
-      isShowInterval={isShowInterval}
-    />
+      draggingIndex={draggingIndex}
+      panHandlers={panHandlers}
+      translateY={translateY}
+      translateX={translateX}>
+      <ListItem
+        item={item}
+        index={index}
+        activeIndex={activeIndex}
+        onPress={handlePress}
+        onLongPress={onDragLongPress}
+        onShowMenu={onShowMenu}
+        selectedList={selectedList}
+        rowInfo={rowInfo.current}
+        isShowAlbumName={isShowAlbumName}
+        isShowInterval={isShowInterval}
+      />
+    </DraggableRow>
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
   const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
@@ -273,7 +298,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       ref={flatListRef}
       onScroll={handleScroll}
       style={styles.list}
-      data={currentList}
+      data={listData}
+      scrollEnabled={!isDragging}
       maxToRenderPerBatch={4}
       numColumns={rowInfo.current.rowNum}
       horizontal={false}

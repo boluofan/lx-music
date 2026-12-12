@@ -1,0 +1,188 @@
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { Animated, Dimensions, PanResponder } from 'react-native'
+import { updateListMusicPosition } from '@/core/list'
+
+interface DragSortOptions {
+  // 歌单 id，用于持久化排序结果
+  listId: string
+  // 当前展示的歌曲列表
+  list: LX.List.ListMusics
+  // 单行高度（px）
+  itemHeight: number
+  // 每行列数：竖屏 1，横屏 2
+  rowNum: number
+  // 长按未拖动时进入多选的回调，保留原有交互
+  onMultiSelect: (item: LX.Music.MusicInfo, index: number) => void
+}
+
+interface DragState {
+  fromIndex: number
+  toIndex: number
+  item: LX.Music.MusicInfo
+  listId: string
+  // 是否已进入拖拽（长按触发）
+  activated: boolean
+  // 手指是否产生有效位移，用于判定落位
+  moved: boolean
+  // PanResponder 是否已接管手势；用于区分 onPressOut 是"长按松手"还是"拖拽被抢占"
+  panTaken: boolean
+}
+
+// 判定为拖拽的最小位移（px），超过该值才算拖动，避免长按松手时手抖误判
+const MOVE_THRESHOLD = 8
+
+/**
+ * 歌单内歌曲长按拖拽排序。
+ *
+ * 交互：长按歌曲后，若手指不移动直接松手 → 进入多选（保留原交互）；
+ * 若手指移动 → 进入拖拽排序，浮起当前项、其余项让位，松手落位并持久化。
+ *
+ * 落点计算使用手指相对接管时刻的累计位移（PanResponder 的 dx/dy），
+ * 拖拽期间禁用列表滚动，因此位移与索引的换算稳定可靠。
+ */
+export const useDragSort = ({
+  listId,
+  list,
+  itemHeight,
+  rowNum,
+  onMultiSelect,
+}: DragSortOptions) => {
+  // 用 ref 持有最新值，避免 PanResponder 闭包捕获到旧数据
+  const listRef = useRef(list)
+  listRef.current = list
+  const rowNumRef = useRef(rowNum)
+  rowNumRef.current = rowNum
+  const onMultiSelectRef = useRef(onMultiSelect)
+  onMultiSelectRef.current = onMultiSelect
+
+  const dragRef = useRef<DragState | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
+  // 拖拽时用于展示的数组：把源项从原位置移到目标位置，其余项让位
+  const [displayList, setDisplayList] = useState<LX.List.ListMusics>(list)
+  // 当前浮起项在展示数组中的位置
+  const [draggingIndex, setDraggingIndex] = useState(-1)
+
+  const translateY = useRef(new Animated.Value(0)).current
+  const translateX = useRef(new Animated.Value(0)).current
+
+  const screenWidth = Dimensions.get('window').width
+  const colWidth = screenWidth / (rowNum || 1)
+
+  const resetDrag = useCallback(() => {
+    dragRef.current = null
+    setIsDragging(false)
+    setDraggingIndex(-1)
+    translateY.setValue(0)
+    translateX.setValue(0)
+  }, [translateX, translateY])
+
+  // 长按触发：记录起点与源项，进入待拖拽状态
+  const handleLongPress = (item: LX.Music.MusicInfo, index: number) => {
+    dragRef.current = {
+      fromIndex: index,
+      toIndex: index,
+      item,
+      listId,
+      activated: true,
+      moved: false,
+      panTaken: false,
+    }
+    setDisplayList([...listRef.current])
+    setDraggingIndex(index)
+    setIsDragging(true)
+  }
+
+  // 长按未拖动、直接松手时进入多选。
+  // 由列表项的 TouchableOpacity onPressOut 触发：此时 PanResponder 尚未接管手势，
+  // 收不到 onPanResponderRelease，需要这个兜底来结束拖拽态并保留原多选交互。
+  const handlePressOut = () => {
+    const drag = dragRef.current
+    // 只有"长按激活且从未发生移动手势"才算纯长按，进入多选；
+    // 拖拽场景下 panTaken 已置位，交由 onPanResponderRelease 处理落位
+    if (!drag?.activated || drag.panTaken) return
+    const { item, fromIndex } = drag
+    resetDrag()
+    onMultiSelectRef.current(item, fromIndex)
+  }
+
+  const panHandlers = useMemo(() => PanResponder.create({
+    // 按下时不抢手势，保证点击播放与列表滚动不受影响
+    onStartShouldSetPanResponder: () => false,
+    onStartShouldSetPanResponderCapture: () => false,
+    // 仅当长按已激活时才接管移动手势，并在捕获阶段抢占，避免被列表项的点击组件截获。
+    // 捕获阶段先于点击组件的 onPressOut，在此标记 panTaken 可避免纯长按被误判为拖拽。
+    onMoveShouldSetPanResponder: () => !!dragRef.current?.activated,
+    onMoveShouldSetPanResponderCapture: () => {
+      if (!dragRef.current?.activated) return false
+      dragRef.current.panTaken = true
+      return true
+    },
+    onPanResponderGrant: () => {
+      if (dragRef.current) dragRef.current.panTaken = true
+    },
+    onPanResponderMove: (_event, gesture) => {
+      const drag = dragRef.current
+      if (!drag?.activated) return
+
+      const { dx, dy } = gesture
+      if (Math.abs(dx) > MOVE_THRESHOLD || Math.abs(dy) > MOVE_THRESHOLD) drag.moved = true
+
+      const rowNumNow = rowNumRef.current || 1
+      const currentList = listRef.current
+      // 垂直位移换算为跨越的行数
+      const rowDelta = Math.round(dy / itemHeight)
+      // 横屏两列时，水平位移决定落在左侧还是右侧
+      let colDelta = 0
+      if (rowNumNow > 1) {
+        const half = colWidth / 2
+        colDelta = dx > half ? 1 : dx < -half ? -1 : 0
+      }
+      const toIndex = Math.max(0, Math.min(
+        currentList.length - 1,
+        drag.fromIndex + rowDelta * rowNumNow + colDelta,
+      ))
+
+      if (toIndex !== drag.toIndex) {
+        drag.toIndex = toIndex
+        const next = [...currentList]
+        const [movedItem] = next.splice(drag.fromIndex, 1)
+        next.splice(toIndex, 0, movedItem)
+        setDisplayList(next)
+        setDraggingIndex(toIndex)
+      }
+
+      // 让浮起的项视觉上跟随手指：补偿它在重排后数组中位置的偏移
+      translateY.setValue(dy - ((drag.toIndex - drag.fromIndex) / rowNumNow) * itemHeight)
+      translateX.setValue(rowNumNow > 1 ? dx - colDelta * colWidth : 0)
+    },
+    onPanResponderRelease: () => {
+      const drag = dragRef.current
+      if (!drag) return
+      const { fromIndex, toIndex, item, listId: targetListId, moved } = drag
+      resetDrag()
+      if (!moved) {
+        // 长按未拖动：按原有行为进入多选并选中当前歌曲
+        onMultiSelectRef.current(item, fromIndex)
+      } else if (toIndex !== fromIndex) {
+        // 松手落位：position 为移除源项后的插入下标，直接传目标索引即可
+        void updateListMusicPosition(targetListId, toIndex, [item.id])
+      }
+    },
+    onPanResponderTerminate: () => {
+      // 手势被系统打断（如来电）时安全复位，不做落位
+      resetDrag()
+    },
+  }).panHandlers, [itemHeight, colWidth, translateX, translateY, resetDrag])
+
+  return {
+    // 拖拽期间用让位后的数组，否则用真实列表
+    listData: isDragging ? displayList : list,
+    isDragging,
+    panHandlers,
+    handleLongPress,
+    handlePressOut,
+    draggingIndex,
+    translateY,
+    translateX,
+  }
+}
