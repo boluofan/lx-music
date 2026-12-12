@@ -57,9 +57,40 @@ jobs:
         shell: bash
         run: |
           cd android
-          echo ${{ secrets.KEYSTORE_STORE_FILE_BASE64 }} | base64 --decode > app/${{ secrets.KEYSTORE_STORE_FILE }}
-          ./gradlew assembleRelease -PMYAPP_UPLOAD_STORE_FILE='${{ secrets.KEYSTORE_STORE_FILE }}' -PMYAPP_UPLOAD_KEY_ALIAS='${{ secrets.KEYSTORE_KEY_ALIAS }}' -PMYAPP_UPLOAD_STORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}' -PMYAPP_UPLOAD_KEY_PASSWORD='${{ secrets.KEYSTORE_KEY_PASSWORD }}'
-          rm -f app/${{ secrets.KEYSTORE_STORE_FILE }}
+          KEYSTORE="${{ secrets.KEYSTORE_STORE_FILE }}"
+          echo "${{ secrets.KEYSTORE_STORE_FILE_BASE64 }}" | base64 --decode > "app/$KEYSTORE"
+          # Maven 中央仓库偶发 429 限流导致依赖解析失败，失败时重试，最多 3 次。
+          # 仅当日志出现限流特征才重试，避免真实编译错误被盲目重试；
+          # keystore 在整个重试期间保留，全部结束（成功或放弃）后再清理。
+          BUILD_OK=0
+          for attempt in 1 2 3; do
+            echo "::group::assembleRelease 第 $attempt/3 次尝试"
+            LOG_FILE="/tmp/assemble-release-$attempt.log"
+            if ./gradlew assembleRelease \
+              -PMYAPP_UPLOAD_STORE_FILE="$KEYSTORE" \
+              -PMYAPP_UPLOAD_KEY_ALIAS='${{ secrets.KEYSTORE_KEY_ALIAS }}' \
+              -PMYAPP_UPLOAD_STORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}' \
+              -PMYAPP_UPLOAD_KEY_PASSWORD='${{ secrets.KEYSTORE_KEY_PASSWORD }}' \
+              2>&1 | tee "$LOG_FILE"; then
+              BUILD_OK=1
+              echo "::endgroup::"
+              break
+            fi
+            echo "::endgroup::"
+            if ! grep -qE '429|Too Many Requests|Could not resolve|Could not GET' "$LOG_FILE"; then
+              echo "::error::构建失败且非依赖仓库限流，停止重试"
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::检测到依赖仓库限流，30 秒后重试（第 $attempt 次失败）"
+              sleep 30
+            fi
+          done
+          rm -f "app/$KEYSTORE"
+          if [ "$BUILD_OK" -ne 1 ]; then
+            echo "::error::assembleRelease 连续失败，构建终止"
+            exit 1
+          fi
 
       - name: Get package version
         run: |
