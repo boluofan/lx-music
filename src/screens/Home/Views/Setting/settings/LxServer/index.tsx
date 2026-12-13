@@ -82,12 +82,20 @@ export default forwardRef<LxServerModalType, {}>((props, ref) => {
     try {
       const result = await verifyLxServer(finalAddress, finalToken)
       setVerifiedUsername(result.username, finalAddress, finalToken)
-      updateSetting({ 'lxserver.verifiedKey': getLxServerVerifiedKey(finalAddress, finalToken) })
+      // 测试通过时把实时输入一并写入存储，保证地址/token 与验证标识一致，
+      // 否则输入框未失焦时存储仍是旧值，导致外层勾选框因校验不匹配而不显示
+      updateSetting({
+        'lxserver.address': finalAddress,
+        'lxserver.token': finalToken,
+        'lxserver.verifiedKey': getLxServerVerifiedKey(finalAddress, finalToken),
+      })
       setStatus({
         status: 'connected',
         message: t('setting_lxserver_connected_as', { name: result.username ?? '' }),
       })
       toast(t('setting_lxserver_test_success'))
+      // 测试通过后自动关闭弹窗，避免遮挡下方内容
+      dialogRef.current?.setVisible(false)
     } catch (err: any) {
       const message = err?.message ?? String(err)
       setStatus({ status: 'failed', message })

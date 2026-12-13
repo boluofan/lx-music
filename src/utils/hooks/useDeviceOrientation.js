@@ -26,11 +26,8 @@ export default () => {
   }, [])
 
   useEffect(() => {
-    const changeEvent = windowSizeTools.onSizeChanged(onChange)
-
-    return () => {
-      changeEvent.remove()
-    }
+    // onSizeChanged 返回的是取消订阅函数，不是带 remove() 的对象
+    return windowSizeTools.onSizeChanged(onChange)
   }, [orientation.portrait, orientation.landscape, onChange])
 
   return orientation

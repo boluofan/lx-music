@@ -1,10 +1,10 @@
 import { memo, useEffect, useRef } from 'react'
-import { useDeviceOrientation } from '@/utils/hooks'
 import { useI18n } from '@/lang'
 import Button from '@/screens/Home/Views/Setting/components/Button'
 import LanConfigModal, { type LanConfigModalType } from './LanConfigModal'
 import { installLanConfigHandlers } from './handlers'
 import { prewarmLanConfigAddress } from './native'
+import useLandscape from './useLandscape'
 
 /**
  * 局域网配置入口：仅横屏显示。
@@ -12,7 +12,7 @@ import { prewarmLanConfigAddress } from './native'
  * 设置页只需渲染本组件一行，无需感知内部实现。
  */
 export default memo(() => {
-  const { landscape } = useDeviceOrientation()
+  const landscape = useLandscape()
   const t = useI18n()
   const modalRef = useRef<LanConfigModalType>(null)
 
