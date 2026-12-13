@@ -14,6 +14,7 @@ import { createStyle } from '@/utils/tools'
 import TipList, { type TipListType } from './TipList'
 import List, { type ListType } from './List'
 import { addHistoryWord } from '@/core/search/search'
+import { onLanConfigSearch } from '@/plugins/lanConfig'
 
 
 interface SearchInfo {
@@ -29,6 +30,7 @@ export default () => {
   const layoutHeightRef = useRef<number>(0)
   const searchInfo = useRef<SearchInfo>({ temp_source: 'kw', source: 'kw', searchType: 'music' })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const handleSearchRef = useRef<HeaderBarProps['onSearch']>(() => {})
 
   useEffect(() => {
     void getSearchSetting().then(info => {
@@ -55,8 +57,14 @@ export default () => {
     }
     global.app_event.on('searchTypeChanged', handleTypeChange)
 
+    // 手机端通过局域网推送的搜索关键字
+    const offLanSearch = onLanConfigSearch((keyword) => {
+      handleSearchRef.current(keyword)
+    })
+
     return () => {
       global.app_event.off('searchTypeChanged', handleTypeChange)
+      offLanSearch()
     }
   }, [])
 
@@ -90,6 +98,7 @@ export default () => {
     void addHistoryWord(text)
     listRef.current?.loadList(text, searchInfo.current.source, searchInfo.current.searchType)
   }
+  handleSearchRef.current = handleSearch
   const handleShowTipList: HeaderBarProps['onShowTipList'] = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
     timeoutRef.current = setTimeout(() => {

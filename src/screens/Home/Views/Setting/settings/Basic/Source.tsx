@@ -16,6 +16,7 @@ import UserApiEditModal, { type UserApiEditModalType } from './UserApiEditModal'
 import LxServerModal, { type LxServerModalType } from '../LxServer'
 import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
+import { LanConfigEntry } from '@/plugins/lanConfig'
 // import { importUserApi, removeUserApi } from '@/core/userApi'
 
 const apiSourceList = apiSourceInfo.map(api => ({
@@ -128,6 +129,7 @@ export default memo(() => {
       <View style={styles.btn}>
         <Button onPress={handleShow}>{t('setting_basic_source_user_api_btn')}</Button>
         <Button onPress={handleShowLxServer}>{t('setting_lxserver_title')}</Button>
+        <LanConfigEntry />
       </View>
       <UserApiEditModal ref={modalRef} />
       <LxServerModal ref={lxServerModalRef} />

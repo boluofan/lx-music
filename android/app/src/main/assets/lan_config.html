@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>局域网配置</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f5f5; color: #222; }
+  header { background: #4caf50; color: #fff; padding: 16px 20px; font-size: 18px; font-weight: bold; }
+  .tabs { display: flex; background: #fff; border-bottom: 1px solid #e5e5e5; }
+  .tab { flex: 1; text-align: center; padding: 13px 0; font-size: 13px; color: #666; }
+  .tab.active { color: #4caf50; border-bottom: 2px solid #4caf50; font-weight: bold; }
+  .panel { display: none; padding: 20px; }
+  .panel.active { display: block; }
+  label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+  input, textarea { width: 100%; border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; font-size: 15px; margin-bottom: 16px; background: #fff; font-family: inherit; }
+  input { height: 44px; }
+  textarea { height: 160px; resize: vertical; line-height: 1.5; font-family: monospace; font-size: 13px; }
+  input:focus, textarea:focus { outline: none; border-color: #4caf50; }
+  button { width: 100%; height: 46px; border: none; border-radius: 8px; background: #4caf50; color: #fff; font-size: 16px; font-weight: bold; }
+  button:disabled { background: #b0d4b3; }
+  .tip { font-size: 12px; color: #999; line-height: 1.6; margin: -6px 0 16px; }
+  .msg { margin-top: 16px; font-size: 14px; text-align: center; min-height: 20px; }
+  .msg.ok { color: #4caf50; }
+  .msg.err { color: #e53935; }
+</style>
+</head>
+<body>
+<header>局域网配置</header>
+<div class="tabs">
+  <div class="tab active" data-tab="script" onclick="switchTab('script')">音源脚本</div>
+  <div class="tab" data-tab="url" onclick="switchTab('url')">音源地址</div>
+  <div class="tab" data-tab="lxserver" onclick="switchTab('lxserver')">lxserver</div>
+  <div class="tab" data-tab="search" onclick="switchTab('search')">搜索</div>
+</div>
+
+<div class="panel active" data-panel="script">
+  <label>选择音源脚本文件</label>
+  <input id="script-file" type="file" accept=".js,.txt,text/javascript,application/javascript" onchange="onFileChosen(event)" style="height:auto;padding:9px 12px;">
+  <label style="margin-top:12px;">或直接粘贴脚本内容</label>
+  <textarea id="script-content" placeholder="直接粘贴自定义 JS 脚本内容" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <p class="tip">选择手机里的脚本文件，或粘贴内容。提交后电视端直接导入。</p>
+  <button id="script-btn" onclick="submitScript()">提交脚本</button>
+  <div class="msg" id="script-msg"></div>
+</div>
+
+<div class="panel" data-panel="url">
+  <label>在线音源脚本地址</label>
+  <input id="source-url" type="url" placeholder="https://... 自定义脚本 URL" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <p class="tip">填写自定义 JS 脚本的在线地址，提交后电视端会自动下载并导入。</p>
+  <button id="source-btn" onclick="submitSource()">提交音源</button>
+  <div class="msg" id="source-msg"></div>
+</div>
+
+<div class="panel" data-panel="lxserver">
+  <label>服务地址</label>
+  <input id="lx-address" type="url" placeholder="https://... 留空表示清除" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label>Token</label>
+  <input id="lx-token" type="text" placeholder="访问令牌，留空表示清除" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <p class="tip">提交后电视端会保存地址与令牌，并自动测试连接。</p>
+  <button id="lx-btn" onclick="submitLxserver()">提交配置</button>
+  <div class="msg" id="lx-msg"></div>
+</div>
+
+<div class="panel" data-panel="search">
+  <label>搜索关键字</label>
+  <input id="search-keyword" type="text" placeholder="输入歌名 / 歌手" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <p class="tip">提交后电视端会打开搜索页并自动搜索该关键字。</p>
+  <button id="search-btn" onclick="submitSearch()">提交搜索</button>
+  <div class="msg" id="search-msg"></div>
+</div>
+
+<script>
+  function switchTab(name) {
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].className = 'tab' + (tabs[i].getAttribute('data-tab') === name ? ' active' : '');
+    var panels = document.querySelectorAll('.panel');
+    for (var j = 0; j < panels.length; j++) panels[j].className = 'panel' + (panels[j].getAttribute('data-panel') === name ? ' active' : '');
+  }
+  function setMsg(id, text, ok) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+  function post(path, data, btnId, msgId, okText) {
+    var btn = document.getElementById(btnId);
+    btn.disabled = true;
+    setMsg(msgId, '提交中...', true);
+    fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(function (r) { return r.json(); })
+      .then(function (res) {
+        setMsg(msgId, res.ok ? okText : ('失败：' + (res.msg || '未知错误')), !!res.ok);
+      })
+      .catch(function (e) { setMsg(msgId, '连接失败：' + e.message, false); })
+      .finally(function () { btn.disabled = false; });
+  }
+  function onFileChosen(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { document.getElementById('script-content').value = reader.result; };
+    reader.readAsText(file, 'UTF-8');
+  }
+  function submitScript() {
+    var script = document.getElementById('script-content').value;
+    if (!script.trim()) { setMsg('script-msg', '请选择脚本文件或粘贴内容', false); return; }
+    post('/api/source-script', { script: script }, 'script-btn', 'script-msg', '已提交，请在电视端查看结果');
+  }
+  function submitSource() {
+    var url = document.getElementById('source-url').value.trim();
+    if (!/^https?:\/\//i.test(url)) { setMsg('source-msg', '请填写合法的脚本地址（http/https）', false); return; }
+    post('/api/source', { url: url }, 'source-btn', 'source-msg', '已提交，请在电视端查看结果');
+  }
+  function submitLxserver() {
+    var address = document.getElementById('lx-address').value.trim().replace(/\/+$/, '');
+    if (address && !/^https?:\/\//i.test(address)) { setMsg('lx-msg', '地址需以 http/https 开头', false); return; }
+    var token = document.getElementById('lx-token').value.trim();
+    post('/api/lxserver', { address: address, token: token }, 'lx-btn', 'lx-msg', '已提交，请在电视端查看结果');
+  }
+  function submitSearch() {
+    var keyword = document.getElementById('search-keyword').value.trim();
+    if (!keyword) { setMsg('search-msg', '请输入搜索关键字', false); return; }
+    post('/api/search', { keyword: keyword }, 'search-btn', 'search-msg', '已提交，电视端将打开搜索');
+  }
+  // 二维码地址用 hash 区分入口，打开网页即落到对应页签，无需手动切换
+  (function () {
+    var tab = location.hash.replace(/^#\/?/, '');
+    if (/^(script|url|lxserver|search)$/.test(tab)) switchTab(tab);
+  })();
+</script>
+</body>
+</html>
