@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { TouchableOpacity } from 'react-native'
 
 import { Icon } from '@/components/common/Icon'
@@ -41,6 +41,9 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentListId, langId])
   const [visibleBar, setVisibleBar] = useState(true)
+  // 双击顶部栏返回顶部：单击延后执行以便在 300ms 内识别第二次点击
+  const lastPressTimeRef = useRef(0)
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useImperativeHandle(ref, () => ({
     setVisibleBar(visible) {
@@ -48,8 +51,41 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
     },
   }))
 
+  useEffect(() => () => {
+    if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current)
+  }, [])
+
   const showList = () => {
     global.app_event.changeLoveListVisible(true)
+  }
+
+  const handlePress = () => {
+    const now = Date.now()
+    if (now - lastPressTimeRef.current < 300) {
+      // 双击：取消待执行的单击，返回顶部
+      if (singleTapTimerRef.current) {
+        clearTimeout(singleTapTimerRef.current)
+        singleTapTimerRef.current = null
+      }
+      lastPressTimeRef.current = 0
+      onScrollToTop()
+    } else {
+      lastPressTimeRef.current = now
+      singleTapTimerRef.current = setTimeout(() => {
+        singleTapTimerRef.current = null
+        showList()
+      }, 300)
+    }
+  }
+
+  const handleLongPress = () => {
+    // 长按与双击互斥：先取消待执行的单击，直接返回顶部
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current)
+      singleTapTimerRef.current = null
+    }
+    lastPressTimeRef.current = 0
+    onScrollToTop()
   }
 
   useEffect(() => {
@@ -59,7 +95,7 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
   }, [])
 
   return (
-    <TouchableOpacity onPress={showList} onLongPress={onScrollToTop} style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomColor: theme['c-border-background'] }}>
+    <TouchableOpacity onPress={handlePress} onLongPress={handleLongPress} style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomColor: theme['c-border-background'] }}>
       <Icon style={styles.currentListIcon} color={theme['c-button-font']} name="chevron-right" size={12} />
       { fetching ? <Loading color={theme['c-button-font']} style={styles.loading} /> : null }
       <Text style={styles.currentListText} numberOfLines={1} color={theme['c-button-font']}>{currentListName}</Text>

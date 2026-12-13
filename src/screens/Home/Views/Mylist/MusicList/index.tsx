@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import listState from '@/store/list/state'
 import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
@@ -15,6 +15,11 @@ import ListMusicSearch, { type ListMusicSearchType } from './ListMusicSearch'
 import MusicPositionModal, { type MusicPositionModalType } from './MusicPositionModal'
 import MetadataEditModal, { type MetadataEditType, type MetadataEditProps } from '@/components/MetadataEditModal'
 import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
+import FloatingPlayLocator from './FloatingPlayLocator'
+import { ITEM_HEIGHT } from './ListItem'
+
+// 下滑超过约两行后显示定位按钮，回到顶部附近自动隐藏
+const LOCATOR_THRESHOLD = ITEM_HEIGHT * 2
 
 
 export default () => {
@@ -34,6 +39,15 @@ export default () => {
   const isShowMultipleModeBar = useRef(false)
   const isShowSearchBarModeBar = useRef(false)
   const selectedInfoRef = useRef<SelectInfo>()
+  const [showLocator, setShowLocator] = useState(false)
+  const showLocatorRef = useRef(false)
+  const handleScrollOffset = useCallback((offsetY: number) => {
+    const next = offsetY > LOCATOR_THRESHOLD
+    if (next !== showLocatorRef.current) {
+      showLocatorRef.current = next
+      setShowLocator(next)
+    }
+  }, [])
   // console.log('render index list')
 
   const hancelMultiSelect = useCallback(() => {
@@ -141,10 +155,15 @@ export default () => {
           onShowMenu={showMenu}
           onMuiltSelectMode={hancelMultiSelect}
           onSelectAll={isAll => multipleModeBarRef.current?.setIsSelectAll(isAll)}
+          onScrollOffset={handleScrollOffset}
         />
         <ListMusicSearch
           ref={listMusicSearchRef}
           onScrollToInfo={handleScrollToInfo}
+        />
+        <FloatingPlayLocator
+          visible={showLocator}
+          onPress={() => { global.app_event.jumpListPosition() }}
         />
       </View>
       <ListMusicAdd ref={listMusicAddRef} onAdded={hancelExitSelect} />
