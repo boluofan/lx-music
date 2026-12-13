@@ -10,6 +10,7 @@ import { createStyle } from '@/utils/tools'
 // import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
+import { useBgPic } from '@/store/common/hook'
 
 
 export default memo(({ isHome = false }: { isHome?: boolean }) => {
@@ -17,9 +18,19 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
   const { keyboardShown } = useKeyboard()
   const theme = useTheme()
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
+  const bgPic = useBgPic()
 
   const playerComponent = useMemo(() => (
-    <View style={{ ...styles.container, backgroundColor: theme['c-content-background'] }}>
+    // 动态背景开启时背景透明以透出 PageContent 铺的封面；同时去掉 elevation，
+    // 否则 Android 会在透明背景的容器边缘渲染出横线和右下角灰色三角阴影伪影
+    <View style={{
+      ...styles.container,
+      backgroundColor: bgPic ? 'transparent' : theme['c-content-background'],
+      elevation: bgPic ? 0 : 10,
+      // 动态背景时容器透明，需一条顶部分隔线与上方内容区区分；普通模式靠 elevation 阴影，无需加线
+      borderTopWidth: bgPic ? 1 : 0,
+      borderTopColor: theme['c-border-background'],
+    }}>
       <Pic isHome={isHome} />
       <View style={styles.center}>
         <Title isHome={isHome} />
@@ -32,7 +43,7 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
         <ControlBtn />
       </View>
     </View>
-  ), [theme, isHome])
+  ), [theme, isHome, bgPic])
 
   // console.log('render pb')
 
