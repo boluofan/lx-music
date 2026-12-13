@@ -26,6 +26,12 @@ export default forwardRef<LxServerModalType, {}>((props, ref) => {
   const token = useSettingValue('lxserver.token')
   const [testing, setTesting] = useState(false)
   const [status, setStatus] = useState(getLxServerStatus)
+  // 输入框实时值：确认按钮与测试都据此判断，避免依赖失焦才写入的设置项
+  const [addressInput, setAddressInput] = useState(address)
+  const [tokenInput, setTokenInput] = useState(token)
+
+  useEffect(() => { setAddressInput(address) }, [address])
+  useEffect(() => { setTokenInput(token) }, [token])
 
   useEffect(() => {
     const handleApiSourceUpdated = () => { setStatus(getLxServerStatus()) }
@@ -70,11 +76,13 @@ export default forwardRef<LxServerModalType, {}>((props, ref) => {
 
   const handleTest = useCallback(async() => {
     if (testing) return
+    const finalAddress = addressInput.trim().replace(/\/+$/, '')
+    const finalToken = tokenInput.trim()
     setTesting(true)
     try {
-      const result = await verifyLxServer(address, token)
-      setVerifiedUsername(result.username, address, token)
-      updateSetting({ 'lxserver.verifiedKey': getLxServerVerifiedKey(address, token) })
+      const result = await verifyLxServer(finalAddress, finalToken)
+      setVerifiedUsername(result.username, finalAddress, finalToken)
+      updateSetting({ 'lxserver.verifiedKey': getLxServerVerifiedKey(finalAddress, finalToken) })
       setStatus({
         status: 'connected',
         message: t('setting_lxserver_connected_as', { name: result.username ?? '' }),
@@ -87,7 +95,7 @@ export default forwardRef<LxServerModalType, {}>((props, ref) => {
     } finally {
       setTesting(false)
     }
-  }, [address, token, testing, t])
+  }, [addressInput, tokenInput, testing, t])
 
   return visible
     ? (
@@ -103,6 +111,7 @@ export default forwardRef<LxServerModalType, {}>((props, ref) => {
               autoCapitalize="none"
               autoCorrect={false}
               onChanged={handleAddressChanged}
+              onValueChange={setAddressInput}
             />
             <Field
               label={t('setting_lxserver_token_label')}
@@ -112,11 +121,12 @@ export default forwardRef<LxServerModalType, {}>((props, ref) => {
               autoCorrect={false}
               secureTextEntry
               onChanged={handleTokenChanged}
+              onValueChange={setTokenInput}
             />
 
             <Button
               style={{ ...styles.testBtn, backgroundColor: theme['c-button-background'] }}
-              disabled={testing || !address || !token}
+              disabled={testing || !addressInput.trim() || !tokenInput.trim()}
               onPress={handleTest}
             >
               <Text size={14} color={theme['c-button-font']}>
@@ -133,10 +143,11 @@ export default forwardRef<LxServerModalType, {}>((props, ref) => {
     : null
 })
 
-const Field = ({ label, value, onChanged, ...inputProps }: {
+const Field = ({ label, value, onChanged, onValueChange, ...inputProps }: {
   label: string
   value: string
   onChanged: (value: string, callback: (value: string) => void) => void
+  onValueChange: (value: string) => void
   [key: string]: any
 }) => {
   const [text, setText] = useState(value)
@@ -164,7 +175,7 @@ const Field = ({ label, value, onChanged, ...inputProps }: {
       <Text size={14} style={styles.fieldLabel}>{label}</Text>
       <Input
         value={text}
-        onChangeText={(value: string) => { setText(value); textRef.current = value }}
+        onChangeText={(value: string) => { setText(value); textRef.current = value; onValueChange(value) }}
         onBlur={save}
         style={{ ...styles.fieldInput, backgroundColor: theme['c-primary-input-background'] }}
         {...inputProps}
