@@ -47,7 +47,7 @@ export default () => {
           headerBarRef.current?.setSourceList(searchSonglistState.sources, info.source)
           break
         case 'artist':
-          // 歌手搜索仅 wy 支持，历史 source 不兼容时回落到 wy
+          // 历史 source 若不支持歌手搜索，回落到 wy
           if (!searchArtistState.sources.includes(info.source)) {
             searchInfo.current.source = 'wy'
             headerBarRef.current?.setSourceList(searchArtistState.sources, 'wy')
@@ -63,7 +63,7 @@ export default () => {
     const handleTypeChange = (type: SearchType) => {
       searchInfo.current.searchType = type
       void saveSearchSetting({ type })
-      // 歌手搜索目前仅 wy 支持，切换过来时若当前音源不可用则回落到 wy 并同步音源选择器
+      // 切换过来时若当前音源不支持歌手搜索则回落到 wy 并同步音源选择器
       if (type === 'artist' && !searchArtistState.sources.includes(searchInfo.current.source)) {
         searchInfo.current.source = 'wy'
         headerBarRef.current?.setSourceList(searchArtistState.sources, 'wy')

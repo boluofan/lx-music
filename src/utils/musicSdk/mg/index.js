@@ -7,6 +7,7 @@ import lyric from './lyric'
 import hotSearch from './hotSearch'
 import comment from './comment'
 // import tipSearch from './tipSearch'
+import extendSearch from './extendSearch'
 
 const mg = {
   // tipSearch,
@@ -15,6 +16,7 @@ const mg = {
   leaderboard,
   hotSearch,
   comment,
+  extendSearch,
   getMusicUrl(songInfo, type) {
     return apis('mg').getMusicUrl(songInfo, type)
   },

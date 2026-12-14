@@ -8,7 +8,7 @@ import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { scaleSizeW } from '@/utils/pixelRatio'
-import { createStyle } from '@/utils/tools'
+import { createStyle, toast } from '@/utils/tools'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 
@@ -23,6 +23,7 @@ export default forwardRef<ArtistListType, {}>((props, ref) => {
   const [currentList, setCurrentList] = useState<ArtistInfo[]>([])
   const [status, setStatus] = useState<Status>('idle')
   const theme = useTheme()
+  const t = useI18n()
   const searchInfoRef = useRef<{ text: string, source: Source }>({ text: '', source: 'wy' })
   const isUnmountedRef = useRef(false)
 
@@ -83,6 +84,10 @@ export default forwardRef<ArtistListType, {}>((props, ref) => {
   }
 
   const handleOpenDetail = (item: ArtistInfo) => {
+    if (item.source != 'wy') {
+      toast(t('artist_detail_not_supported'))
+      return
+    }
     navigations.pushArtistDetailScreen(commonState.componentIds.home!, String(item.id))
   }
 

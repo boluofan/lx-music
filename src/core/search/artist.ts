@@ -17,7 +17,7 @@ export const clearListInfo: typeof searchArtistActions.clearListInfo = (source) 
 }
 
 /**
- * 按关键词搜索歌手。支持全部音源聚合（当前仅 wy 实现 searchSinger）与单音源。
+ * 按关键词搜索歌手。支持全部音源聚合（仅已实现 searchSinger 的音源参与）与单音源。
  * @param text 搜索关键词
  * @param page 页码
  * @param sourceId 音源或 all

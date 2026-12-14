@@ -7,6 +7,7 @@ import lyric from './lyric'
 import hotSearch from './hotSearch'
 import comment from './comment'
 // import tipSearch from './tipSearch'
+import extendSearch from './extendSearch'
 
 const kg = {
   // tipSearch,
@@ -15,6 +16,7 @@ const kg = {
   musicSearch,
   hotSearch,
   comment,
+  extendSearch,
   getMusicUrl(songInfo, type) {
     return apis('kg').getMusicUrl(songInfo, type)
   },
