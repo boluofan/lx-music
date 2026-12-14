@@ -12,6 +12,7 @@ import { BorderWidths } from '@/theme'
 const SEARCH_TYPE_LIST = [
   'music',
   'songlist',
+  'artist',
 ] as const
 
 export default () => {

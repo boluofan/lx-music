@@ -9,6 +9,7 @@ import HeaderBar, { type HeaderBarProps, type HeaderBarType } from './HeaderBar'
 import searchState, { type SearchType } from '@/store/search/state'
 import searchMusicState from '@/store/search/music/state'
 import searchSonglistState from '@/store/search/songlist/state'
+import searchArtistState from '@/store/search/artist/state'
 import { getSearchSetting, saveSearchSetting } from '@/utils/data'
 import { createStyle } from '@/utils/tools'
 import TipList, { type TipListType } from './TipList'
@@ -20,7 +21,7 @@ import { onLanConfigSearch } from '@/plugins/lanConfig'
 interface SearchInfo {
   temp_source: LX.OnlineSource
   source: LX.OnlineSource | 'all'
-  searchType: 'music' | 'songlist'
+  searchType: 'music' | 'songlist' | 'artist'
 }
 
 export default () => {
@@ -45,6 +46,15 @@ export default () => {
         case 'songlist':
           headerBarRef.current?.setSourceList(searchSonglistState.sources, info.source)
           break
+        case 'artist':
+          // 歌手搜索仅 wy 支持，历史 source 不兼容时回落到 wy
+          if (!searchArtistState.sources.includes(info.source)) {
+            searchInfo.current.source = 'wy'
+            headerBarRef.current?.setSourceList(searchArtistState.sources, 'wy')
+          } else {
+            headerBarRef.current?.setSourceList(searchArtistState.sources, info.source)
+          }
+          break
       }
       headerBarRef.current?.setText(searchState.searchText)
       listRef.current?.loadList(searchState.searchText, searchInfo.current.source, searchInfo.current.searchType)
@@ -53,6 +63,11 @@ export default () => {
     const handleTypeChange = (type: SearchType) => {
       searchInfo.current.searchType = type
       void saveSearchSetting({ type })
+      // 歌手搜索目前仅 wy 支持，切换过来时若当前音源不可用则回落到 wy 并同步音源选择器
+      if (type === 'artist' && !searchArtistState.sources.includes(searchInfo.current.source)) {
+        searchInfo.current.source = 'wy'
+        headerBarRef.current?.setSourceList(searchArtistState.sources, 'wy')
+      }
       listRef.current?.loadList(searchState.searchText, searchInfo.current.source, type)
     }
     global.app_event.on('searchTypeChanged', handleTypeChange)
