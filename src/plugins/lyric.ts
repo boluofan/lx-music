@@ -24,7 +24,7 @@ const lrcTools = {
     this.lrc = new Lyric({
       onPlay: this.onPlay.bind(this),
       onSetLyric: this.onSetLyric.bind(this),
-      offset: 100, // offset time(ms), default is 150 ms
+      globalOffset: 100, // 全局时间偏移（毫秒），当前版本库仅支持该字段
     })
   },
   onPlay(line: number, text: string) {
