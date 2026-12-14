@@ -4,24 +4,23 @@ import PageContent from '@/components/PageContent'
 import StatusBar from '@/components/common/StatusBar'
 import PlayerBar from '@/components/player/PlayerBar'
 import OnlineList, { type OnlineListType } from '@/components/OnlineList'
-import { getArtistDetailForNfc, type ArtistDetailForNfc } from '@/core/init/deeplink/nfcWyArtist'
+import { getArtistDetail, type ArtistDetail } from '@/core/artist'
 import { handlePlayArtist } from './listAction'
 import Header from './Header'
 
 
 /**
- * 歌手详情页：由外部 NFC 卡片深链打开，展示歌手信息与热门歌曲列表。
- * 数据来自独立的 wy 详情工具，不依赖歌单 store。
+ * 歌手详情页：支持搜索结果与外部 NFC 卡片打开，按音源加载歌手信息与热门歌曲列表。
  */
-export default ({ componentId, artistId }: { componentId: string, artistId: string }) => {
+export default ({ componentId, artistId, source = 'wy' }: { componentId: string, artistId: string, source?: LX.OnlineSource }) => {
   const listRef = useRef<OnlineListType>(null)
   const isUnmountedRef = useRef(false)
-  const [detail, setDetail] = useState<ArtistDetailForNfc | null>(null)
+  const [detail, setDetail] = useState<ArtistDetail | null>(null)
 
   useEffect(() => {
     isUnmountedRef.current = false
     listRef.current?.setStatus('loading')
-    void getArtistDetailForNfc(artistId).then(result => {
+    void getArtistDetail(source, artistId).then(result => {
       if (isUnmountedRef.current) return
       setDetail(result)
       listRef.current?.setList(result.list)
@@ -33,14 +32,14 @@ export default ({ componentId, artistId }: { componentId: string, artistId: stri
     return () => {
       isUnmountedRef.current = true
     }
-  }, [artistId])
+  }, [artistId, source])
 
   const handlePlayList = (index: number) => {
     if (detail) void handlePlayArtist(detail, index)
   }
   const handleRefresh = () => {
     listRef.current?.setStatus('refreshing')
-    void getArtistDetailForNfc(artistId).then(result => {
+    void getArtistDetail(source, artistId).then(result => {
       if (isUnmountedRef.current) return
       setDetail(result)
       listRef.current?.setList(result.list)

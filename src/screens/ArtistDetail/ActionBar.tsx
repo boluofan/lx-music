@@ -6,7 +6,7 @@ import { createStyle, toast } from '@/utils/tools'
 import { pop } from '@/navigation'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import type { ArtistDetailForNfc } from '@/core/init/deeplink/nfcWyArtist'
+import type { ArtistDetail } from '@/core/artist'
 import { handlePlayArtist } from './listAction'
 
 
@@ -14,7 +14,7 @@ import { handlePlayArtist } from './listAction'
  * 歌手详情页操作栏：收藏歌手（暂未开放）、播放全部、返回。
  * 布局与歌单详情页 ActionBar 保持一致。
  */
-export default memo(({ componentId, detail }: { componentId: string, detail: ArtistDetailForNfc }) => {
+export default memo(({ componentId, detail }: { componentId: string, detail: ArtistDetail }) => {
   const theme = useTheme()
   const t = useI18n()
 

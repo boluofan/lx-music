@@ -7,13 +7,13 @@ import { useStatusbarHeight } from '@/store/common/hook'
 import Text from '@/components/common/Text'
 import Image from '@/components/common/Image'
 import { createStyle } from '@/utils/tools'
-import type { ArtistDetailForNfc } from '@/core/init/deeplink/nfcWyArtist'
+import type { ArtistDetail } from '@/core/artist'
 import ActionBar from './ActionBar'
 
 
 const AVATAR_SIZE = scaleSizeW(80)
 
-export default ({ componentId, detail }: { componentId: string, detail: ArtistDetailForNfc }) => {
+export default ({ componentId, detail }: { componentId: string, detail: ArtistDetail }) => {
   const statusBarHeight = useStatusbarHeight()
   const theme = useTheme()
   const [expanded, setExpanded] = useState(false)
@@ -23,7 +23,10 @@ export default ({ componentId, detail }: { componentId: string, detail: ArtistDe
       <View style={styles.infoRow}>
         <Image url={detail.avatar} style={{ ...styles.avatar, width: AVATAR_SIZE, height: AVATAR_SIZE }} />
         <View style={styles.infoText}>
-          <Text size={16} numberOfLines={ 2 }>{detail.name}</Text>
+          <View style={styles.titleRow}>
+            <Text size={16} numberOfLines={ 2 }>{detail.name}</Text>
+            <Text size={10} color={theme['c-font-label']} style={styles.source}>{detail.source.toUpperCase()}</Text>
+          </View>
           <Text size={12} color={theme['c-font-label']} numberOfLines={ 1 }>{`${detail.musicSize} 首歌曲 · ${detail.albumSize} 张专辑`}</Text>
         </View>
       </View>
@@ -64,6 +67,14 @@ const styles = createStyle({
     flexGrow: 1,
     flexShrink: 1,
     paddingLeft: 12,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  source: {
+    flexShrink: 0,
   },
   desc: {
     paddingLeft: 10,

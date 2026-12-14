@@ -307,7 +307,7 @@ export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem
 /**
  * 打开歌手详情页（由外部 NFC 卡片深链触发，无需共享元素动画）。
  */
-export function pushArtistDetailScreen(componentId: string, artistId: string) {
+export function pushArtistDetailScreen(componentId: string, artistId: string, source: LX.OnlineSource = 'wy') {
   const theme = themeState.theme
   requestAnimationFrame(() => {
     void Navigation.push(componentId, {
@@ -315,6 +315,7 @@ export function pushArtistDetailScreen(componentId: string, artistId: string) {
         name: ARTIST_DETAIL_SCREEN,
         passProps: {
           artistId,
+          source,
         },
         options: {
           topBar: {

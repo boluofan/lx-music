@@ -5,10 +5,11 @@ import { search } from '@/core/search/artist'
 import searchArtistState, { type Source, type ArtistInfo } from '@/store/search/artist/state'
 import Image from '@/components/common/Image'
 import Text from '@/components/common/Text'
+import Badge from '@/components/common/Badge'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { scaleSizeW } from '@/utils/pixelRatio'
-import { createStyle, toast } from '@/utils/tools'
+import { createStyle } from '@/utils/tools'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 
@@ -22,8 +23,9 @@ type Status = 'loading' | 'refreshing' | 'end' | 'error' | 'idle'
 export default forwardRef<ArtistListType, {}>((props, ref) => {
   const [currentList, setCurrentList] = useState<ArtistInfo[]>([])
   const [status, setStatus] = useState<Status>('idle')
+  // 聚合搜索时展示每条结果所属音源，与歌曲/歌单搜索保持一致
+  const [showSource, setShowSource] = useState(false)
   const theme = useTheme()
-  const t = useI18n()
   const searchInfoRef = useRef<{ text: string, source: Source }>({ text: '', source: 'wy' })
   const isUnmountedRef = useRef(false)
 
@@ -35,6 +37,7 @@ export default forwardRef<ArtistListType, {}>((props, ref) => {
   useImperativeHandle(ref, () => ({
     async loadList(text, source) {
       setCurrentList([])
+      setShowSource(source == 'all')
       const state = searchArtistState
       if (state.searchText == text && state.source == source && state.listInfos[source]?.list.length) {
         requestAnimationFrame(() => {
@@ -84,15 +87,11 @@ export default forwardRef<ArtistListType, {}>((props, ref) => {
   }
 
   const handleOpenDetail = (item: ArtistInfo) => {
-    if (item.source != 'wy') {
-      toast(t('artist_detail_not_supported'))
-      return
-    }
-    navigations.pushArtistDetailScreen(commonState.componentIds.home!, String(item.id))
+    navigations.pushArtistDetailScreen(commonState.componentIds.home!, String(item.id), item.source)
   }
 
   const renderItem: FlatListType['renderItem'] = ({ item }) => (
-    <ArtistItem item={item} onPress={handleOpenDetail} />
+    <ArtistItem item={item} showSource={showSource} onPress={handleOpenDetail} />
   )
   const keyExtractor: FlatListType['keyExtractor'] = item => String(item.id)
   const refreshControl = useMemo(() => (
@@ -119,7 +118,7 @@ export default forwardRef<ArtistListType, {}>((props, ref) => {
   )
 })
 
-const ArtistItem = ({ item, onPress }: { item: ArtistInfo, onPress: (item: ArtistInfo) => void }) => {
+const ArtistItem = ({ item, showSource, onPress }: { item: ArtistInfo, showSource: boolean, onPress: (item: ArtistInfo) => void }) => {
   const theme = useTheme()
   const alias = item.alias?.length ? item.alias.join(' / ') : ''
   const subText = alias || (item.albumSize ? `${item.albumSize} 张专辑` : '')
@@ -128,7 +127,10 @@ const ArtistItem = ({ item, onPress }: { item: ArtistInfo, onPress: (item: Artis
       <Image url={item.picUrl} style={{ ...styles.avatar, backgroundColor: theme['c-primary-light-900-alpha-200'] }} />
       <View style={styles.info}>
         <Text size={14} numberOfLines={1}>{item.name}</Text>
-        <Text size={11} color={theme['c-font-label']} numberOfLines={1}>{subText}</Text>
+        <View style={styles.subInfo}>
+          { showSource ? <Badge type="tertiary">{item.source}</Badge> : null }
+          <Text size={11} color={theme['c-font-label']} numberOfLines={1}>{subText}</Text>
+        </View>
       </View>
     </TouchableOpacity>
   )
@@ -176,6 +178,10 @@ const styles = createStyle({
     flex: 1,
     marginLeft: 12,
     gap: 3,
+  },
+  subInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   footer: {
     paddingTop: 10,

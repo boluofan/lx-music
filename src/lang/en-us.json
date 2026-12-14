@@ -221,7 +221,6 @@
   "search_type_music": "Song",
   "search_type_songlist": "Playlist",
   "search_type_artist": "Artist",
-  "artist_detail_not_supported": "Artist details are not available for this source yet",
   "setting__other_dislike_list": "Dislike Song Rule",
   "setting__other_dislike_list_label": "Number of rules: {num}",
   "setting__other_dislike_list_saved_tip": "Saved",

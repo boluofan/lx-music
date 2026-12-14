@@ -57,7 +57,7 @@ export const handleNfcCardAction = async(paths: string[]) => {
     if (!artistId) throw new Error('NFC 卡片缺少歌手信息')
     // 冷启动时 deeplink 可能早于主页挂载，等待 home componentId 就绪后再导航
     const homeComponentId = await waitForHomeComponentId()
-    pushArtistDetailScreen(homeComponentId, artistId)
+    pushArtistDetailScreen(homeComponentId, artistId, source as LX.OnlineSource)
     return
   }
 

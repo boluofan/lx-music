@@ -221,7 +221,6 @@
   "search_type_music": "歌曲",
   "search_type_songlist": "歌单",
   "search_type_artist": "歌手",
-  "artist_detail_not_supported": "该音源暂不支持歌手详情页",
   "setting__other_dislike_list": "「不喜欢的歌曲」规则",
   "setting__other_dislike_list_label": "规则数量：{num}",
   "setting__other_dislike_list_saved_tip": "已保存",
