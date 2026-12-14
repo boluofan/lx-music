@@ -1,8 +1,7 @@
 import { httpGet } from '@/utils/request'
 import { name } from '../../package.json'
 import { downloadFile, stopDownload, temporaryDirectoryPath } from '@/utils/fs'
-import { getSupportedAbis, installApk } from '@/utils/nativeModules/utils'
-import { APP_PROVIDER_NAME } from '@/config/constant'
+import { applicationId, getSupportedAbis, installApk } from '@/utils/nativeModules/utils'
 
 const abis = [
   'arm64-v8a',
@@ -141,10 +140,20 @@ let apkSavePath
 export const downloadNewVersion = async(version, onDownload = noop, tag) => {
   const abi = await getTargetAbi()
   const releaseTag = tag || `v${version}-online`
-  const rawUrl = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/download/${releaseTag}/${name}-v${version}-${abi}.apk`
+  // 默认包沿用原文件名；指定包名版本下载带简短后缀的专属包，实现自我更新。
+  // 后缀须与 build.gradle 保持一致，否则文件名不匹配会下载失败。
+  // applicationId 缺失时按默认包处理，避免旧原生模块未暴露常量导致链接异常。
+  const currentAppId = applicationId || 'cn.toside.music.mobile'
+  const isDefaultApp = currentAppId === 'cn.toside.music.mobile'
+  const appIdSuffix = isDefaultApp
+    ? ''
+    : (currentAppId === 'com.tencent.qqmusic' ? '-qm' : `-${currentAppId.replace(/\./g, '_')}`)
+  const apkName = `${name}-v${version}${appIdSuffix}-${abi}.apk`
+  const rawUrl = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/download/${releaseTag}/${apkName}`
   // 代理优先、直连兜底；代理前缀直接拼在原链接前。
   const candidates = [...DOWNLOAD_PROXIES.map(prefix => `${prefix}${rawUrl}`), rawUrl]
-  const savePath = temporaryDirectoryPath + '/lx-music-mobile.apk'
+  // 按包名区分临时文件，避免默认包与指定包名的安装包互相覆盖。
+  const savePath = temporaryDirectoryPath + `/${name}${appIdSuffix}.apk`
 
   if (downloadJobId) stopDownload(downloadJobId)
 
@@ -197,5 +206,5 @@ export const downloadNewVersion = async(version, onDownload = noop, tag) => {
 
 export const updateApp = async() => {
   if (!apkSavePath) throw new Error('apk Save Path is null')
-  await installApk(apkSavePath, APP_PROVIDER_NAME)
+  await installApk(apkSavePath)
 }

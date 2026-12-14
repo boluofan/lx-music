@@ -2,11 +2,15 @@ import { AppState, NativeEventEmitter, NativeModules } from 'react-native'
 
 const { UtilsModule } = NativeModules
 
+// 运行时真实 applicationId，用于区分默认包与指定包名版本的更新下载链接。
+export const applicationId = UtilsModule.APPLICATION_ID as string
+
 export const exitApp = UtilsModule.exitApp
 
 export const getSupportedAbis = UtilsModule.getSupportedAbis
 
-export const installApk = (filePath: string, fileProviderAuthority: string) => UtilsModule.installApk(filePath, fileProviderAuthority)
+// authority 由原生层取运行时真实包名，改包名打包后无需 JS 侧传入
+export const installApk = (filePath: string) => UtilsModule.installApk(filePath)
 
 
 export const screenkeepAwake = () => {

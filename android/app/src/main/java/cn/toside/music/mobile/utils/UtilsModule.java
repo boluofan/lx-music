@@ -29,7 +29,9 @@ import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableNativeArray;
 
 import java.io.File;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 public class UtilsModule extends ReactContextBaseJavaModule {
@@ -49,6 +51,15 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   @Override
   public String getName() {
     return "UtilsModule";
+  }
+
+  @Override
+  public Map<String, Object> getConstants() {
+    // 暴露运行时真实 applicationId，供 JS 侧拼接 FileProvider authority。
+    // 改包名打包后 authority 会随 ${applicationId}.provider 自动变化，JS 不能再写死。
+    final Map<String, Object> constants = new HashMap<>();
+    constants.put("APPLICATION_ID", reactContext.getPackageName());
+    return constants;
   }
 
   @ReactMethod
@@ -126,7 +137,7 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
-  public void installApk(String filePath, String fileProviderAuthority, Promise promise) {
+  public void installApk(String filePath, Promise promise) {
     // https://github.com/mikehardy/react-native-update-apk/blob/master/android/src/main/java/net/mikehardy/rnupdateapk/RNUpdateAPK.java
     File file = new File(filePath);
     if (!file.exists()) {
@@ -138,13 +149,15 @@ public class UtilsModule extends ReactContextBaseJavaModule {
 
     if (Build.VERSION.SDK_INT >= 24) {
       // API24 and up has a package installer that can handle FileProvider content:// URIs
+      // authority 直接取运行时真实包名，改包名打包后无需 JS 侧同步修改。
+      String authority = reactContext.getPackageName() + ".provider";
       Uri contentUri;
       try {
-        contentUri = FileProvider.getUriForFile(getReactApplicationContext(), fileProviderAuthority, file);
+        contentUri = FileProvider.getUriForFile(getReactApplicationContext(), authority, file);
       } catch (Exception e) {
         // FIXME should be a Promise.reject really
-        Log.e("Utils", "installApk exception with authority name '" + fileProviderAuthority + "'", e);
-        promise.reject("Utils", "installApk exception with authority name '" + fileProviderAuthority + "'");
+        Log.e("Utils", "installApk exception with authority name '" + authority + "'", e);
+        promise.reject("Utils", "installApk exception with authority name '" + authority + "'");
         return;
         // throw e;
       }

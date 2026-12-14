@@ -92,6 +92,37 @@ jobs:
             exit 1
           fi
 
+      # 额外产出一份指定包名的安装包，作为完全独立的新应用分发。
+      # 默认包在上面已构建，依赖与 JS bundle 均已就绪，这里仅换 applicationId 增量打包。
+      # 加 --offline 彻底禁用网络：源码、依赖、缓存都与上一次构建共享，无需再次拉取，
+      # 从根源上避免第二次构建重复解析依赖而触发 Maven 中央仓库限流。
+      # 用同一套 keystore 签名，证书指纹与默认包一致，但 applicationId 不同可共存。
+      - name: Build Alt Package (指定包名)
+        env:
+          DISABLE_SVG: 1
+        shell: bash
+        run: |
+          cd android
+          KEYSTORE="${{ secrets.KEYSTORE_STORE_FILE }}"
+          echo "${{ secrets.KEYSTORE_STORE_FILE_BASE64 }}" | base64 --decode > "app/$KEYSTORE"
+          if ./gradlew assembleRelease --offline \
+            -PappId=com.tencent.qqmusic \
+            -PMYAPP_UPLOAD_STORE_FILE="$KEYSTORE" \
+            -PMYAPP_UPLOAD_KEY_ALIAS='${{ secrets.KEYSTORE_KEY_ALIAS }}' \
+            -PMYAPP_UPLOAD_STORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}' \
+            -PMYAPP_UPLOAD_KEY_PASSWORD='${{ secrets.KEYSTORE_KEY_PASSWORD }}'; then
+            echo "✅ 指定包名版本离线增量构建成功"
+          else
+            rm -f "app/$KEYSTORE"
+            echo "::error::assembleRelease -PappId 失败，构建终止"
+            exit 1
+          fi
+          rm -f "app/$KEYSTORE"
+          # 新包移到独立目录，与默认包彻底分离
+          mkdir -p app/build/outputs/apk/release-alt
+          mv app/build/outputs/apk/release/*-qm-*.apk app/build/outputs/apk/release-alt/
+          ls -l app/build/outputs/apk/release-alt/
+
       - name: Get package version
         run: |
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
@@ -104,6 +135,12 @@ jobs:
 
       - name: Upload Artifact
         uses: ./.github/actions/upload-artifact
+        env:
+          PACKAGE_VERSION: ${{ env.PACKAGE_VERSION }}
+
+      # 指定包名版本单独上传，产物名带包名后缀，与默认包 artifact 区分。
+      - name: Upload Alt Artifact
+        uses: ./.github/actions/upload-alt-artifact
         env:
           PACKAGE_VERSION: ${{ env.PACKAGE_VERSION }}
 
@@ -196,6 +233,11 @@ jobs:
             artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-x86_64.apk
             artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-x86.apk
             artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-universal.apk
+            artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-qm-arm64-v8a.apk
+            artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-qm-armeabi-v7a.apk
+            artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-qm-x86_64.apk
+            artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-qm-x86.apk
+            artifacts/lx-music-mobile-v${{ env.PACKAGE_VERSION }}-qm-universal.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
