@@ -6,17 +6,20 @@ import { createStyle, toast } from '@/utils/tools'
 import { pop } from '@/navigation'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
+import { useIsArtistFavorite } from '@/store/artistFavorite'
+import { toggleArtistFavorite } from '@/core/artistFavorite'
 import type { ArtistDetail } from '@/core/artist'
 import { handlePlayArtist } from './listAction'
 
 
 /**
- * 歌手详情页操作栏：收藏歌手（暂未开放）、播放全部、返回。
+ * 歌手详情页操作栏：收藏歌手、播放全部、返回。
  * 布局与歌单详情页 ActionBar 保持一致。
  */
 export default memo(({ componentId, detail }: { componentId: string, detail: ArtistDetail }) => {
   const theme = useTheme()
   const t = useI18n()
+  const isFavorite = useIsArtistFavorite(detail.id, detail.source)
 
   const back = () => {
     void pop(componentId)
@@ -27,15 +30,16 @@ export default memo(({ componentId, detail }: { componentId: string, detail: Art
     void handlePlayArtist(detail, 0)
   }
 
-  // 收藏歌手功能后续与歌手搜索、收藏能力一并实现，这里先保留按钮位置并给出提示
   const handleCollect = () => {
-    toast('收藏歌手功能敬请期待')
+    void toggleArtistFavorite(detail).then(favorited => {
+      toast(t(favorited ? 'collect_artist_success' : 'cancel_collect_artist_success', { name: detail.name }))
+    }).catch(() => { toast(t('collect_artist_fail')) })
   }
 
   return (
     <View style={styles.container}>
       <Button onPress={handleCollect} style={styles.controlBtn}>
-        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>收藏歌手</Text>
+        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t(isFavorite ? 'cancel_collect_artist' : 'collect_artist')}</Text>
       </Button>
       <Button onPress={handlePlayAll} style={styles.controlBtn}>
         <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('play_all')}</Text>

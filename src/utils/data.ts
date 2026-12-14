@@ -26,6 +26,7 @@ const syncHostPrefix = storageDataPrefix.syncHost
 const syncHostHistoryPrefix = storageDataPrefix.syncHostHistory
 const listPrefix = storageDataPrefix.list
 const dislikeListPrefix = storageDataPrefix.dislikeList
+const artistFavoriteKey = storageDataPrefix.artistFavorite
 const userApiPrefix = storageDataPrefix.userApi
 const openStoragePathPrefix = storageDataPrefix.openStoragePath
 const selectedManagedFolderPrefix = storageDataPrefix.selectedManagedFolder
@@ -407,6 +408,21 @@ export const getDislikeListRules = async() => {
  */
 export const saveDislikeListRules = async(rules: string) => {
   await saveData(dislikeListPrefix, rules)
+}
+
+/**
+ * 获取收藏歌手列表
+ */
+export const getArtistFavorites = async(): Promise<LX.ArtistFavorite.ArtistFavoriteInfo[]> => {
+  return await getData<LX.ArtistFavorite.ArtistFavoriteInfo[]>(artistFavoriteKey) ?? []
+}
+
+/**
+ * 保存收藏歌手列表
+ * @param list 收藏歌手列表
+ */
+export const saveArtistFavorites = async(list: LX.ArtistFavorite.ArtistFavoriteInfo[]) => {
+  await saveData(artistFavoriteKey, list)
 }
 
 // export const clearMusicUrlAndLyric = async() => {
