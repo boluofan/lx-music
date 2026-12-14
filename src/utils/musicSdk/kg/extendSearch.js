@@ -54,7 +54,11 @@ const fetchKgSearch = (path, params) => {
   const signedParams = { ...params }
   signedParams.signature = signAndroid(signedParams)
   const qs = buildQuery(signedParams)
-  return httpFetch(`${GATEWAY_URL}${path}?${qs}`, {
+  const url = `${GATEWAY_URL}${path}?${qs}`
+  // 必须显式传 method 与 cache：默认的 cache:no-store 会让网关返回 err signature
+  return httpFetch(url, {
+    method: 'get',
+    cache: null,
     headers: {
       'x-router': 'complexsearch.kugou.com',
       'User-Agent': 'Android10-AndroidPhone-12029-18-0-NetMusic-wifi',
