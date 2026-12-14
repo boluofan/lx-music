@@ -29,10 +29,11 @@ else
   RANGE="$BASE..$CURRENT_TAG"
 fi
 
-# 去掉提交前缀，只留正文。同时兼容中文前缀（新增/优化/修复）与
-# Conventional Commits（feat: / feat(scope): ），与 music-tv 的提交风格对齐。
+# 去掉提交前缀，只留正文。兼容三类前缀：
+# 1) 中文（新增/优化/修复）；2) Conventional Commits（feat: / feat(scope):）；
+# 3) 本项目惯用的方括号标签（[Feature] / [Fix] / [Optimize] 等）。
 strip_prefix() {
-  sed -E 's/^(新增|优化|修复|feat|fix|perf|refactor)(\([^)]*\))?[:：]?[[:space:]]*//' <<< "$1"
+  sed -E 's/^(\[新增\]|\[优化\]|\[修复\]|\[Feature\]|\[Fix\]|\[Optimize\]|\[Perf\]|新增|优化|修复|feat|fix|perf|refactor)(\([^)]*\))?[:：]?[[:space:]]*//' <<< "$1"
 }
 
 added=()
@@ -40,9 +41,9 @@ optimized=()
 fixed=()
 while IFS= read -r subject; do
   case "$subject" in
-    新增*|feat:*|feat\(*|feat\ *)              added+=("$(strip_prefix "$subject")") ;;
-    优化*|perf:*|perf\(*|refactor:*|refactor\(*|refactor\ *) optimized+=("$(strip_prefix "$subject")") ;;
-    修复*|fix:*|fix\(*|fix\ *)                fixed+=("$(strip_prefix "$subject")") ;;
+    新增*|\[新增\]*|feat:*|feat\(*|feat\ *|\[Feature\]*)                added+=("$(strip_prefix "$subject")") ;;
+    优化*|\[优化\]*|perf:*|perf\(*|refactor:*|refactor\(*|refactor\ *|\[Optimize\]*|\[Perf\]*) optimized+=("$(strip_prefix "$subject")") ;;
+    修复*|\[修复\]*|fix:*|fix\(*|fix\ *|\[Fix\]*)                      fixed+=("$(strip_prefix "$subject")") ;;
   esac
 done < <(git log --format='%s' "$RANGE")
 
