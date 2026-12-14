@@ -112,6 +112,30 @@
           <category android:name="android.intent.category.BROWSABLE" />
           <data android:scheme="qqmusic" />
         </intent-filter>
+        <intent-filter android:priority="100">
+          <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <data android:scheme="orpheus" />
+        </intent-filter>
+        <intent-filter android:priority="100">
+          <action android:name="android.intent.action.VIEW" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <category android:name="android.intent.category.BROWSABLE" />
+          <data android:scheme="orpheus" />
+        </intent-filter>
+        <intent-filter android:priority="100">
+          <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <data android:scheme="kugou" />
+          <data android:scheme="kugouURL" />
+        </intent-filter>
+        <intent-filter android:priority="100">
+          <action android:name="android.intent.action.VIEW" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <category android:name="android.intent.category.BROWSABLE" />
+          <data android:scheme="kugou" />
+          <data android:scheme="kugouURL" />
+        </intent-filter>
       </activity>
 
       <!-- Define a FileProvider for API24+ -->

@@ -15,13 +15,25 @@ import cn.toside.music.mobile.MainActivity;
 
 /**
  * 接收外部音源 NFC 音乐卡的入口 Activity。
- * 卡片内容是一条 URI（scheme 由发起方约定），其中携带歌曲 id。
- * 本 Activity 只做一件事：解析出歌曲 id，转成应用内深链交给 MainActivity 播放，然后立即结束。
+ * 卡片内容是一条 URI，不同音源的卡片格式不同：
+ * - tx 卡片：qqmusic://qq.com/media/playSonglist?p={"song":[{"songmid":"xxx"}]}
+ * - wy 卡片：orpheus://song/<数字id>
+ * - kg 卡片：kugou://play?songid=<id>、kugou://play/<id>，
+ *   或 kugou://start.weixin?{"jsonStr":{"hash":"<32位hash>"}}（参数藏在 JSON 里）
+ * 本 Activity 解析出来源和歌曲 id，转成应用内深链交给 MainActivity 播放，然后立即结束。
  */
 public class NfcCardActivity extends Activity {
   private static final String TAG = "NfcCardActivity";
-  // 同时兼容参数 JSON 中的 songmid / songMid 两种写法
-  private static final Pattern SONG_ID_PATTERN = Pattern.compile("\"song(?:mid|Mid)\"\\s*:\\s*\"([^\"]+)\"");
+  // tx 卡片参数 JSON 中的 songmid / songMid 两种写法
+  private static final Pattern TX_SONG_ID_PATTERN = Pattern.compile("\"song(?:mid|Mid)\"\\s*:\\s*\"([^\"]+)\"");
+  // wy 卡片路径中的数字歌曲 id：/song/<id>
+  private static final Pattern WY_SONG_ID_PATTERN = Pattern.compile("/song/(\\d+)");
+  // kg 卡片路径中的歌曲 id：/play/<id> 或 /song/<id>
+  private static final Pattern KG_PATH_ID_PATTERN = Pattern.compile("/(?:play|song)/([^/?#]+)");
+  // kg 卡片参数中的歌曲 id，兼容 songid 后缺少等号的老写法
+  private static final Pattern KG_QUERY_ID_PATTERN = Pattern.compile("(?i)songid=?([^&#]+)");
+  // kg 卡片参数 JSON 中的 hash：{"jsonStr":{"hash":"<32位hash>"}}
+  private static final Pattern KG_JSON_HASH_PATTERN = Pattern.compile("\"hash\"\\s*:\\s*\"([0-9a-fA-F]{32})\"");
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -29,17 +41,35 @@ public class NfcCardActivity extends Activity {
     try {
       Intent intent = getIntent();
       Uri data = intent == null ? null : intent.getData();
-      String songId = data == null ? null : parseSongId(data.toString());
-      if (songId == null || songId.isEmpty()) {
-        Log.w(TAG, "NFC 卡片中未找到歌曲 id，原始内容：" + (data == null ? "" : data.toString()));
+      if (data == null) {
+        Log.w(TAG, "NFC 卡片中没有 URI");
         finish();
         return;
       }
-      Log.d(TAG, "NFC 卡片歌曲 id：" + songId);
+      String scheme = data.getScheme();
+      String source = null;
+      String songId = null;
+      if ("qqmusic".equalsIgnoreCase(scheme)) {
+        source = "tx";
+        songId = parseTxSongId(data.toString());
+      } else if ("orpheus".equalsIgnoreCase(scheme)) {
+        source = "wy";
+        songId = parseWySongId(data.toString());
+      } else if ("kugou".equalsIgnoreCase(scheme) || "kugouURL".equalsIgnoreCase(scheme)) {
+        source = "kg";
+        songId = parseKgSongId(data);
+      }
+      if (songId == null || songId.isEmpty()) {
+        Log.w(TAG, "NFC 卡片中未找到歌曲 id，原始内容：" + data.toString());
+        finish();
+        return;
+      }
+      Log.d(TAG, "NFC 卡片歌曲：" + source + " / " + songId);
 
       Intent mainIntent = new Intent(this, MainActivity.class);
       mainIntent.setAction(Intent.ACTION_VIEW);
-      mainIntent.setData(Uri.parse("lxmusic://nfc/card/" + Uri.encode(songId)));
+      // 深链带上来源，格式为 lxmusic://nfc/card/<source>/<songId>
+      mainIntent.setData(Uri.parse("lxmusic://nfc/card/" + source + "/" + Uri.encode(songId)));
       // 复用 MainActivity 的 singleTask，避免重复压栈
       mainIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
       startActivity(mainIntent);
@@ -50,9 +80,9 @@ public class NfcCardActivity extends Activity {
   }
 
   /**
-   * 从卡片 URI 中提取歌曲 id。URI 中的 JSON 可能被百分号编码，先解码再匹配。
+   * 从 tx 卡片 URI 中提取歌曲 id，参数 JSON 可能被百分号编码，先解码再匹配。
    */
-  private static String parseSongId(String raw) {
+  private static String parseTxSongId(String raw) {
     if (raw == null) return null;
     String decoded = raw;
     try {
@@ -60,7 +90,44 @@ public class NfcCardActivity extends Activity {
     } catch (Exception ignored) {
       // 解码失败时按原始内容继续匹配
     }
-    Matcher matcher = SONG_ID_PATTERN.matcher(decoded);
+    Matcher matcher = TX_SONG_ID_PATTERN.matcher(decoded);
+    if (matcher.find()) return matcher.group(1);
+    return null;
+  }
+
+  /**
+   * 从 wy 卡片 URI 中提取数字歌曲 id。
+   */
+  private static String parseWySongId(String raw) {
+    if (raw == null) return null;
+    Matcher matcher = WY_SONG_ID_PATTERN.matcher(raw);
+    if (matcher.find()) return matcher.group(1);
+    return null;
+  }
+
+  /**
+   * 从 kg 卡片 URI 中提取歌曲 id，兼容参数式与路径式写法。
+   */
+  private static String parseKgSongId(Uri data) {
+    String raw = data.toString();
+    // 参数 JSON 可能被百分号编码，先解码再提取其中的 hash
+    String decoded = raw;
+    try {
+      decoded = URLDecoder.decode(raw, StandardCharsets.UTF_8.name());
+    } catch (Exception ignored) {
+      // 解码失败时按原始内容继续匹配
+    }
+    Matcher hashMatcher = KG_JSON_HASH_PATTERN.matcher(decoded);
+    if (hashMatcher.find()) return hashMatcher.group(1);
+
+    String[] keys = { "songid", "songId", "hash", "id", "mixsongid" };
+    for (String key : keys) {
+      String value = data.getQueryParameter(key);
+      if (value != null && !value.isEmpty()) return value;
+    }
+    Matcher matcher = KG_QUERY_ID_PATTERN.matcher(raw);
+    if (matcher.find()) return matcher.group(1);
+    matcher = KG_PATH_ID_PATTERN.matcher(raw);
     if (matcher.find()) return matcher.group(1);
     return null;
   }
