@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 读取外部NFC音乐卡片 -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <application
       android:name=".MainApplication"
@@ -88,6 +91,26 @@
           <data android:pathPattern=".*\\..*\\.lxmc" />
           <data android:pathPattern=".*\\..*\\..*\\.lxmc" />
           <data android:pathSuffix=".lxmc" tools:targetApi="s" />
+        </intent-filter>
+      </activity>
+
+      <!-- 外部音源 NFC 音乐卡入口：无界面，收到卡片后转深链给 MainActivity 播放 -->
+      <activity
+        android:name=".nfc.NfcCardActivity"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"
+        android:noHistory="true"
+        android:excludeFromRecents="true"
+        android:exported="true">
+        <intent-filter android:priority="100">
+          <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <data android:scheme="qqmusic" />
+        </intent-filter>
+        <intent-filter android:priority="100">
+          <action android:name="android.intent.action.VIEW" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <category android:name="android.intent.category.BROWSABLE" />
+          <data android:scheme="qqmusic" />
         </intent-filter>
       </activity>
 

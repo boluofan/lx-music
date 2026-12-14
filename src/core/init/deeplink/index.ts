@@ -5,6 +5,7 @@ import { handlePlayerAction, type PlayerAction } from './playerAction'
 import { handleSonglistAction } from './songlistAction'
 import { extname, stat } from '@/utils/fs'
 import { handleFileMusicAction, handleFileJSAction, handleFileLXMCAction } from './fileAction'
+import { handleNfcCardAction } from './nfcCardAction'
 
 
 const handleLinkAction = async(link: string) => {
@@ -36,6 +37,9 @@ const handleLinkAction = async(link: string) => {
       break
     case 'player':
       await handlePlayerAction(action as PlayerAction)
+      break
+    case 'nfc':
+      await handleNfcCardAction(params.paths)
       break
     // default: throw new Error('Unknown type: ' + type)
   }
