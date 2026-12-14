@@ -1,4 +1,4 @@
-import { sortInsert, similar } from '@/utils/common'
+import { sortSearchList } from '@/core/search/sort'
 
 import type { InitState, ArtistInfo, Source } from './state'
 import state from './state'
@@ -11,22 +11,14 @@ export interface SearchResult {
 }
 
 /**
- * 按搜索关键词重新排序歌手列表
+ * 按搜索关键词重新排序歌手列表：
+ * 先按综合匹配度降序，同分候选再按音源轮转交错，避免清一色音源扎堆。
  * @param list 歌手列表
  * @param keyword 搜索关键词
  * @returns 排序后的列表
  */
-const handleSortList = (list: ArtistInfo[], keyword: string) => {
-  let arr: any[] = []
-  for (const item of list) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    sortInsert(arr, {
-      num: similar(keyword, item.name),
-      data: item,
-    })
-  }
-  return arr.map(item => item.data).reverse()
-}
+const handleSortList = (list: ArtistInfo[], keyword: string) =>
+  sortSearchList(list, keyword, item => [item.name, ...(item.alias ?? [])], state.sources)
 
 const setLists = (results: SearchResult[], page: number, text: string): ArtistInfo[] => {
   let totals: number[] = []

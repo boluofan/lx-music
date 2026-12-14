@@ -1,5 +1,6 @@
 import state, { type InitState, type Source } from './state'
-import { sortInsert, similar, arrPush } from '@/utils/common'
+import { sortSearchList } from '@/core/search/sort'
+import { arrPush } from '@/utils/common'
 import { deduplicationList, toNewMusicInfo } from '@/utils'
 
 
@@ -13,22 +14,14 @@ export interface SearchResult {
 
 
 /**
- * 按搜索关键词重新排序列表
+ * 按搜索关键词重新排序歌曲列表：
+ * 歌名与歌手都参与综合匹配度，同分候选再按音源轮转交错，避免清一色音源扎堆。
  * @param list 歌曲列表
  * @param keyword 搜索关键词
  * @returns 排序后的列表
  */
-const handleSortList = (list: LX.Music.MusicInfoOnline[], keyword: string) => {
-  let arr: any[] = []
-  for (const item of list) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    sortInsert(arr, {
-      num: similar(keyword, `${item.name} ${item.singer}`),
-      data: item,
-    })
-  }
-  return arr.map(item => item.data).reverse()
-}
+const handleSortList = (list: LX.Music.MusicInfoOnline[], keyword: string) =>
+  sortSearchList(list, keyword, item => [item.name, item.singer, `${item.name} ${item.singer}`], state.sources)
 
 
 const setLists = (results: SearchResult[], page: number, text: string): LX.Music.MusicInfoOnline[] => {
