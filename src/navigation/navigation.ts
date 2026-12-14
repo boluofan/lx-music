@@ -5,6 +5,7 @@ import {
   HOME_SCREEN,
   PLAY_DETAIL_SCREEN,
   SONGLIST_DETAIL_SCREEN,
+  ARTIST_DETAIL_SCREEN,
   COMMENT_SCREEN,
   // SETTING_SCREEN,
 } from './screenNames'
@@ -297,6 +298,41 @@ export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem
               //   },
               // },
             },
+          },
+        },
+      },
+    })
+  })
+}
+/**
+ * 打开歌手详情页（由外部 NFC 卡片深链触发，无需共享元素动画）。
+ */
+export function pushArtistDetailScreen(componentId: string, artistId: string) {
+  const theme = themeState.theme
+  requestAnimationFrame(() => {
+    void Navigation.push(componentId, {
+      component: {
+        name: ARTIST_DETAIL_SCREEN,
+        passProps: {
+          artistId,
+        },
+        options: {
+          topBar: {
+            visible: false,
+            height: 0,
+            drawBehind: false,
+          },
+          statusBar: {
+            drawBehind: true,
+            visible: true,
+            style: getStatusBarStyle(theme.isDark),
+            backgroundColor: 'transparent',
+          },
+          navigationBar: {
+            backgroundColor: theme['c-content-background'],
+          },
+          layout: {
+            componentBackgroundColor: theme['c-content-background'],
           },
         },
       },

@@ -5,16 +5,18 @@ import { handleMusicAction } from './musicAction'
 import commonState from '@/store/common/state'
 import { type ListInfoItem } from '@/store/songlist/state'
 import { getListDetail } from '@/core/songlist'
-import { pushSonglistDetailScreen } from '@/navigation/navigation'
+import { pushArtistDetailScreen, pushSonglistDetailScreen } from '@/navigation/navigation'
 
 
 /**
  * 处理外部音源 NFC 音乐卡深链。
  * 单曲卡片先用 id 反查完整歌曲信息，再复用现有播放逻辑加入稍后播放并播放；
- * 歌单卡片按来源与歌单 id 拉取歌单信息后打开歌单详情页（不再直接播放）。
+ * 歌单卡片按来源与歌单 id 拉取歌单信息后打开歌单详情页（不再直接播放）；
+ * 歌手卡片打开歌手详情页，由页面自行加载歌手信息与歌曲列表。
  * 冷启动时的补播由 addTempPlayList 内部处理，这里不要重复调用 playNext。
  * 深链格式：单曲 lxmusic://nfc/card/<source>/<songId>，
- * 歌单 lxmusic://nfc/card/<source>/playlist/<listId>；旧格式（只有歌曲 id）默认按 tx 处理。
+ * 歌单 lxmusic://nfc/card/<source>/playlist/<listId>，
+ * 歌手 lxmusic://nfc/card/<source>/artist/<artistId>；旧格式（只有歌曲 id）默认按 tx 处理。
  * @param paths 深链路径
  */
 export const handleNfcCardAction = async(paths: string[]) => {
@@ -43,9 +45,19 @@ export const handleNfcCardAction = async(paths: string[]) => {
       desc: detail.info?.desc,
       play_count: detail.info?.play_count,
     }
-    // 冷启动时等主页就绪后再导航
+    // 冷启动时等主页就绪后再导航（复用歌手的等待逻辑）
     const homeComponentId = await waitForHomeComponentId()
     pushSonglistDetailScreen(homeComponentId, info)
+    return
+  }
+
+  // 歌手卡片：paths 为 [source, 'artist', artistId]，打开歌手详情页
+  if (paths.length > 2 && paths[1] === 'artist') {
+    const artistId = paths[2]
+    if (!artistId) throw new Error('NFC 卡片缺少歌手信息')
+    // 冷启动时 deeplink 可能早于主页挂载，等待 home componentId 就绪后再导航
+    const homeComponentId = await waitForHomeComponentId()
+    pushArtistDetailScreen(homeComponentId, artistId)
     return
   }
 

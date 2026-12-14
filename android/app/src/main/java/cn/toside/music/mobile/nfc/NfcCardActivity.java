@@ -17,10 +17,11 @@ import cn.toside.music.mobile.MainActivity;
  * 接收外部音源 NFC 音乐卡的入口 Activity。
  * 卡片内容是一条 URI，不同音源的卡片格式不同：
  * - tx 卡片：qqmusic://qq.com/media/playSonglist?p={"song":[{"songmid":"xxx"}]}
- * - wy 卡片：orpheus://song/<数字id>（单曲）、orpheus://playlist/<数字id>（歌单）
+ * - wy 卡片：orpheus://song/<数字id>（单曲）、orpheus://playlist/<数字id>（歌单）、
+ *   orpheus://artist/<数字id>（歌手详情）
  * - kg 卡片：kugou://play?songid=<id>、kugou://play/<id>，
  *   或 kugou://start.weixin?{"jsonStr":{"hash":"<32位hash>"}}（参数藏在 JSON 里）
- * 本 Activity 解析出来源和歌曲 id，转成应用内深链交给 MainActivity 播放，然后立即结束。
+ * 本 Activity 解析出来源、卡片类型与 id，转成应用内深链交给 MainActivity 处理，然后立即结束。
  */
 public class NfcCardActivity extends Activity {
   private static final String TAG = "NfcCardActivity";
@@ -30,6 +31,8 @@ public class NfcCardActivity extends Activity {
   private static final Pattern WY_SONG_ID_PATTERN = Pattern.compile("/song/(\\d+)");
   // wy 歌单卡片路径中的数字歌单 id：/playlist/<id>
   private static final Pattern WY_PLAYLIST_ID_PATTERN = Pattern.compile("/playlist/(\\d+)");
+  // wy 歌手卡片路径中的数字歌手 id：/artist/<id>
+  private static final Pattern WY_ARTIST_ID_PATTERN = Pattern.compile("/artist/(\\d+)");
   // kg 卡片路径中的歌曲 id：/play/<id> 或 /song/<id>
   private static final Pattern KG_PATH_ID_PATTERN = Pattern.compile("/(?:play|song)/([^/?#]+)");
   // kg 卡片参数中的歌曲 id，兼容 songid 后缺少等号的老写法
@@ -51,17 +54,22 @@ public class NfcCardActivity extends Activity {
       String scheme = data.getScheme();
       String source = null;
       String songId = null;
-      boolean isPlaylist = false;
+      // 卡片类型：song（默认，单曲播放）/ playlist（歌单播放）/ artist（歌手详情页）
+      String cardType = "song";
       if ("qqmusic".equalsIgnoreCase(scheme)) {
         source = "tx";
         songId = parseTxSongId(data.toString());
       } else if ("orpheus".equalsIgnoreCase(scheme)) {
         source = "wy";
-        // 先匹配歌单路径 /playlist/<id>，再匹配单曲 /song/<id>
+        // 依次匹配歌单 /playlist、歌手 /artist，最后是单曲 /song
         Matcher playlistMatcher = WY_PLAYLIST_ID_PATTERN.matcher(data.toString());
+        Matcher artistMatcher = WY_ARTIST_ID_PATTERN.matcher(data.toString());
         if (playlistMatcher.find()) {
           songId = playlistMatcher.group(1);
-          isPlaylist = true;
+          cardType = "playlist";
+        } else if (artistMatcher.find()) {
+          songId = artistMatcher.group(1);
+          cardType = "artist";
         } else {
           songId = parseWySongId(data.toString());
         }
@@ -74,12 +82,16 @@ public class NfcCardActivity extends Activity {
         finish();
         return;
       }
-      Log.d(TAG, "NFC 卡片" + (isPlaylist ? "歌单" : "歌曲") + "：" + source + " / " + songId);
+      Log.d(TAG, "NFC 卡片" + cardType + "：" + source + " / " + songId);
 
       Intent mainIntent = new Intent(this, MainActivity.class);
       mainIntent.setAction(Intent.ACTION_VIEW);
-      // 深链带上来源与类型：单曲 lxmusic://nfc/card/<source>/<id>，歌单 lxmusic://nfc/card/<source>/playlist/<id>
-      String deepLink = "lxmusic://nfc/card/" + source + (isPlaylist ? "/playlist" : "") + "/" + Uri.encode(songId);
+      // 深链带上来源与类型：
+      // 单曲 lxmusic://nfc/card/<source>/<id>
+      // 歌单 lxmusic://nfc/card/<source>/playlist/<id>
+      // 歌手 lxmusic://nfc/card/<source>/artist/<id>
+      String typePath = "song".equals(cardType) ? "" : "/" + cardType;
+      String deepLink = "lxmusic://nfc/card/" + source + typePath + "/" + Uri.encode(songId);
       mainIntent.setData(Uri.parse(deepLink));
       // 复用 MainActivity 的 singleTask，避免重复压栈
       mainIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
