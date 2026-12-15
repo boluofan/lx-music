@@ -9,7 +9,8 @@ import { sizeFormate } from '@/utils'
 import { useI18n } from '@/lang'
 import { useVersionDownloadProgressUpdated, useVersionInfo } from '@/store/version/hook'
 import Text from '@/components/common/Text'
-import { showModal } from '@/core/version'
+import { formatVersionLabel, showModal } from '@/core/version'
+import { versionTag as currentVersionTag } from '../../../../../../package.json'
 
 const currentVer = process.versions.app
 export default memo(() => {
@@ -67,8 +68,8 @@ export default memo(() => {
     <Section title={t('setting_version')}>
       <SubTitle title={title}>
         <View style={styles.desc}>
-          <Text size={14}>{t('version_label_latest_ver')}{versionInfo.newVersion?.version}</Text>
-          <Text size={14}>{t('version_label_current_ver')}{currentVer}</Text>
+          <Text size={14}>{t('version_label_latest_ver')}{formatVersionLabel(versionInfo.newVersion)}</Text>
+          <Text size={14}>{t('version_label_current_ver')}{formatVersionLabel({ version: currentVer, tag: currentVersionTag })}</Text>
           {
             tip ? <Text size={14}>{tip}</Text> : null
           }

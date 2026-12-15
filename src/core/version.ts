@@ -13,6 +13,14 @@ export const getVersionKey = (newVersion: InitState['versionInfo']['newVersion']
   return newVersion.versionCode != null ? `v${newVersion.versionCode}` : newVersion.version
 }
 
+// 版本展示名优先用 Release tag（如 v1.9.4-online.7），
+// 让用户和开发者能直接对上 GitHub Release；缺少 tag 时回退到版本号。
+export const formatVersionLabel = (info: { version?: string, tag?: string } | null | undefined): string => {
+  if (!info) return ''
+  if (info.tag) return info.tag.startsWith('v') ? info.tag : `v${info.tag}`
+  return info.version ? `v${info.version}` : ''
+}
+
 export const showModal = () => {
   if (versionState.showModal) return
   versionActions.setVisibleModal(true)

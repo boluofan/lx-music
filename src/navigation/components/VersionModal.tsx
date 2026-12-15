@@ -12,19 +12,13 @@ import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useVersionDownloadProgressUpdated, useVersionInfo, useVersionInfoIgnoreVersionUpdated } from '@/store/version/hook'
 import ModalContent from './ModalContent'
-import { checkUpdate, downloadUpdate, getVersionKey, hideModal, setIgnoreVersion } from '@/core/version'
-import { versionCode as currentVersionCode } from '../../../package.json'
+import { checkUpdate, downloadUpdate, formatVersionLabel, getVersionKey, hideModal, setIgnoreVersion } from '@/core/version'
+import { versionTag as currentVersionTag } from '../../../package.json'
 
-// 版本号后附带版本码，让同版本号的多次重发在界面上可区分。
-const formatVersion = (version?: string, versionCode?: number | null): string => {
-  if (!version) return ''
-  return versionCode != null ? `${version} (${versionCode})` : version
-}
-
-const VersionItem = ({ version, versionCode, desc }: LX.VersionInfo) => {
+const VersionItem = ({ version, tag, desc }: LX.VersionInfo) => {
   return (
     <View style={styles.versionItem}>
-      <Text style={styles.label}>v{formatVersion(version, versionCode)}</Text>
+      <Text style={styles.label}>{formatVersionLabel({ version, tag })}</Text>
       <Text selectable style={styles.desc}>{desc}</Text>
     </View>
   )
@@ -49,8 +43,8 @@ const Content = memo(({ title, newVersionInfo }: {
     <View style={styles.main}>
       <Text style={styles.title}>{title}</Text>
       <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-        <Text style={styles.label}>{t('version_label_latest_ver')}{formatVersion(newVersionInfo?.version, newVersionInfo?.versionCode)}</Text>
-        <Text style={styles.label}>{t('version_label_current_ver')}{formatVersion(currentVer, currentVersionCode)}</Text>
+        <Text style={styles.label}>{t('version_label_latest_ver')}{formatVersionLabel(newVersionInfo)}</Text>
+        <Text style={styles.label}>{t('version_label_current_ver')}{formatVersionLabel({ version: currentVer, tag: currentVersionTag })}</Text>
         {
           newVersionInfo?.desc
             ? (
@@ -69,7 +63,7 @@ const Content = memo(({ title, newVersionInfo }: {
                 <View style={styles.history}>
                   <Text style={styles.label}>{t('version_label_history')}</Text>
                   <View style={{ paddingLeft: 10, marginTop: 5 }}>
-                    {history.map((item, index) => <VersionItem key={index} version={item.version} desc={item.desc} />)}
+                    {history.map((item, index) => <VersionItem key={index} version={item.version} tag={item.tag} desc={item.desc} />)}
                   </View>
                 </View>
               )

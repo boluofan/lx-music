@@ -54,6 +54,7 @@ APK 版本完全由 `package.json` 决定：
 
 - `version` → Android `versionName`，也是 APK 文件名里的 `v<版本>`，本项目锁定为 `1.9.4`
 - `versionCode` → Android `versionCode`，决定系统是否识别为升级，**也是应用内更新提示的判定依据；由发版脚本每次自动 +1，无需手动改**
+- `versionTag` → 当前构建对应的 Release tag（如 `v1.9.4-online.7`），用于应用内/设置页版本展示；由发版脚本在递增版本码时自动同步写入，无需手动改
 
 tag 里的 `online` 只是 GitHub Release 的命名标记，不会写进 APK。要改 APK 版本字符串，请直接改 `package.json` 的 `version` 后再发版。
 

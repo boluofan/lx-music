@@ -12,6 +12,7 @@ declare namespace LX {
   interface VersionInfo {
     version: string
     versionCode?: number
+    tag?: string
     desc: string
   }
 }

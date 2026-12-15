@@ -118,11 +118,14 @@ esac
 
 # 递增版本码并提交：tag 必须指向含新版本码的 commit，
 # CI 才能据此编译 APK 并生成带 versionCode 的 version.json。
+# 同时把 Release tag 写入 package.json 的 versionTag，供应用内显示版本后缀（如 v1.9.4-online.7）。
 sed -i -E "s/(\"versionCode\"[[:space:]]*:[[:space:]]*)[0-9]+/\1${NEXT_VERSION_CODE}/" package.json
+sed -i -E "s/(\"versionTag\"[[:space:]]*:[[:space:]]*\")[^\"]*\"/\1${TAG}\"/" package.json
 NEW_CODE="$(grep -m1 '"versionCode"' package.json | sed -E 's/[^0-9]*([0-9]+).*/\1/')"
-if [ "$NEW_CODE" != "$NEXT_VERSION_CODE" ]; then
+NEW_TAG="$(grep -m1 '"versionTag"' package.json | sed -E 's/.*"versionTag"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/')"
+if [ "$NEW_CODE" != "$NEXT_VERSION_CODE" ] || [ "$NEW_TAG" != "$TAG" ]; then
   git checkout -- package.json >/dev/null 2>&1 || true
-  err "版本码递增失败，已中止"
+  err "版本码或版本标签更新失败，已中止"
 fi
 git add package.json
 git commit -m "构建: 递增版本码至 ${NEXT_VERSION_CODE}"
