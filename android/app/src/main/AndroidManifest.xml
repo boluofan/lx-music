@@ -40,6 +40,12 @@
           <category android:name="android.intent.category.BROWSABLE" />
           <data android:scheme="lxmusic" android:host="*" />
         </intent-filter>
+        <!-- 直接写入 lxmusic:// 的自有 NFC 卡：贴卡时系统发的是 NDEF_DISCOVERED，需单独声明才能唤起本应用 -->
+        <intent-filter>
+          <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <data android:scheme="lxmusic" />
+        </intent-filter>
         <intent-filter android:priority="80">
           <action android:name="android.intent.action.VIEW" />
           <category android:name="android.intent.category.DEFAULT"/>
