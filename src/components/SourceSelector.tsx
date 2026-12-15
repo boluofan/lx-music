@@ -6,6 +6,7 @@ import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 
 import { useSettingValue } from '@/store/setting/hook'
+import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 
 type Sources = Readonly<Array<LX.OnlineSource | 'all'>>
@@ -29,11 +30,12 @@ export const useSourceListI18n = (list: Sources) => {
   }, [list, sourceNameType, t])
 }
 
-const Component = <S extends Sources>({ fontSize = 15, center, onSourceChange }: SourceSelectorProps<S>, ref: Ref<SourceSelectorType<S>>) => {
+const Component = <S extends Sources>({ fontSize = 16, center, onSourceChange }: SourceSelectorProps<S>, ref: Ref<SourceSelectorType<S>>) => {
   const sourceNameType = useSettingValue('common.sourceNameType')
   const [list, setList] = useState([] as unknown as S)
   const [source, setSource] = useState<S[number]>('kw')
   const t = useI18n()
+  const theme = useTheme()
 
   useImperativeHandle(ref, () => ({
     setSourceList(list, activeSource) {
@@ -58,6 +60,12 @@ const Component = <S extends Sources>({ fontSize = 15, center, onSourceChange }:
       onPress={handleChangeSource}
       fontSize={fontSize}
       activeId={source}
+      btnStyle={{
+        backgroundColor: theme['c-primary-input-background'],
+        borderRadius: 6,
+        marginHorizontal: 8,
+        paddingVertical: 7,
+      }}
     >
       <View style={styles.sourceMenu}>
         <Text style={{ textAlign: center ? 'center' : 'left' }} numberOfLines={1} size={fontSize}>{t(`source_${sourceNameType}_${source}`)}</Text>
@@ -73,11 +81,7 @@ const styles = createStyle({
   sourceMenu: {
     height: '100%',
     justifyContent: 'center',
-    // paddingTop: 12,
-    // paddingBottom: 12,
     paddingLeft: 15,
     paddingRight: 15,
-    // backgroundColor: '#ccc',
-
   },
 })
