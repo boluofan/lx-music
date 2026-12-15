@@ -38,9 +38,10 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
       theme['c-primary-alpha-200'],
       1,
     ] as const : [
-      theme['c-350'],
-      theme['c-300'],
-      0.6,
+      // 未播放歌词用中间灰阶且完全不透明，避免浅色/深色主题下都过于暗淡
+      theme['c-500'],
+      theme['c-450'],
+      1,
     ] as const
   }, [activeLine, lineNum, theme])
 
@@ -58,7 +59,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
         lineHeight,
       }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={size}
         lineTime={line.time} text={line.text} active={activeLine == lineNum}
-        highlightColor={colors[0]} normalColor={theme['c-350']} />
+        highlightColor={colors[0]} normalColor={theme['c-500']} />
       {
         line.extendedLyrics.map((lrc, index) => {
           return (<AnimatedColorText style={{
