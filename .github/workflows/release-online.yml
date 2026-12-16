@@ -105,6 +105,10 @@ jobs:
           cd android
           KEYSTORE="${{ secrets.KEYSTORE_STORE_FILE }}"
           echo "${{ secrets.KEYSTORE_STORE_FILE_BASE64 }}" | base64 --decode > "app/$KEYSTORE"
+          # 关键：assembleRelease 会清理 release/ 输出目录，第二次构建会把默认包一起清掉。
+          # 先把默认包移到安全目录暂存，构建指定包名版本后再移回，保证 MD5 与上传能取到。
+          mkdir -p app/build/outputs/apk/release-default
+          mv app/build/outputs/apk/release/*.apk app/build/outputs/apk/release-default/
           if ./gradlew assembleRelease --offline \
             -PappId=com.tencent.qqmusic \
             -PMYAPP_UPLOAD_STORE_FILE="$KEYSTORE" \
@@ -121,6 +125,11 @@ jobs:
           # 新包移到独立目录，与默认包彻底分离
           mkdir -p app/build/outputs/apk/release-alt
           mv app/build/outputs/apk/release/*-qm-*.apk app/build/outputs/apk/release-alt/
+          # 默认包移回 release/，供后续 MD5 校验与 artifact 上传使用
+          mv app/build/outputs/apk/release-default/*.apk app/build/outputs/apk/release/
+          echo "--- release/（默认包）---"
+          ls -l app/build/outputs/apk/release/
+          echo "--- release-alt/（指定包名）---"
           ls -l app/build/outputs/apk/release-alt/
 
       - name: Get package version
