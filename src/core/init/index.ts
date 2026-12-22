@@ -9,6 +9,7 @@ import initSync from './sync'
 import initCommonState from './common'
 import { initDeeplink } from './deeplink'
 import { setApiSource } from '@/core/apiSource'
+import { initPeerCast } from '@/plugins/peerCast'
 import commonActions from '@/store/common/action'
 import settingState from '@/store/setting/state'
 import { checkUpdate } from '@/core/version'
@@ -62,6 +63,9 @@ export default async() => {
 
   void initSync(setting)
   bootLog('Sync inited.')
+
+  void initPeerCast()
+  bootLog('PeerCast inited.')
 
   // syncSetting()
 

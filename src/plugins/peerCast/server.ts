@@ -1,0 +1,187 @@
+import { subscribePeerCast, respondNative, setNativeBroadcast, setNativeDiscovery, setNativeIdentity, startNativeServer, stopNativeServer } from './native'
+import { installPeerDiscovery, clearPeerDevices } from './discovery'
+import { addAuthorizedPeer, clearPairCode, getAuthorizedPeers, getIdentity, getPairCode, getSettings, removeAuthorizedPeer, rotatePairCode, saveSettings } from './storage'
+import { castMusic, getPlaybackStatus, runRemoteCommand } from './playback'
+import { log } from '@/utils/log'
+import type { CastMusicInfo, PeerCastSettings, RemoteCommand } from './types'
+
+const ok = (extra: Record<string, unknown> = {}) => ({ ok: true, ...extra })
+const fail = (msg: string, status = 400) => ({ ok: false, msg, status })
+
+const parseBody = (body: string): Record<string, any> => {
+  try {
+    return JSON.parse(body) as Record<string, any>
+  } catch {
+    return {}
+  }
+}
+
+/** 校验 Authorization 头中的令牌，返回对应的授权设备 */
+const verifyAuth = async(auth: string) => {
+  const token = auth.replace(/^Bearer\s+/i, '').trim()
+  if (!token) return null
+  const peers = await getAuthorizedPeers()
+  return peers.find(p => p.token === token) ?? null
+}
+
+let installed = false
+let currentSettings: PeerCastSettings = { serverEnabled: false, discoveryEnabled: false }
+/** 当前常驻服务的局域网地址（含实际绑定端口），供 A 端展示给 B 端手动输入 */
+let serverAddress: string | null = null
+
+/** 处理 A 端收到的 HTTP 请求 */
+const handleRequest = async(request: { requestId: string, method: string, path: string, body: string, auth: string }): Promise<void> => {
+  const { requestId, method, path, body, auth } = request
+  const data = parseBody(body)
+
+  // 总开关关闭时拒绝一切请求，已配对设备也无法再控制 A
+  if (!currentSettings.serverEnabled) {
+    respondNative(requestId, 403, fail('设备投送未开启', 403))
+    return
+  }
+
+  try {
+    // 探测本机信息：无需授权，用于手动添加设备时确认地址可达
+    if (method === 'GET' && path === '/') {
+      const identity = await getIdentity()
+      respondNative(requestId, 200, ok({ deviceId: identity.deviceId, name: identity.name }))
+      return
+    }
+
+    // 配对：校验 A 端显示的配对码，签发令牌并保存授权，之后轮换配对码
+    if (method === 'POST' && path === '/api/pair') {
+      const code = typeof data.code === 'string' ? data.code.trim() : ''
+      const deviceId = typeof data.deviceId === 'string' ? data.deviceId.trim() : ''
+      const name = typeof data.name === 'string' ? data.name.trim() : ''
+      const expected = await getPairCode()
+      if (!code || code !== expected) {
+        respondNative(requestId, 403, fail('配对码不正确', 403))
+        return
+      }
+      if (!deviceId) {
+        respondNative(requestId, 400, fail('缺少设备标识'))
+        return
+      }
+      // 禁止本机与自己配对
+      const identity = await getIdentity()
+      if (deviceId === identity.deviceId) {
+        respondNative(requestId, 400, fail('不能与本设备配对', 400))
+        return
+      }
+      const token = `tk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`
+      await addAuthorizedPeer({ deviceId, name: name || '未知设备', token, pairedAt: Date.now() })
+      await rotatePairCode()
+      respondNative(requestId, 200, ok({ token, deviceId }))
+      return
+    }
+
+    // 以下接口均需配对令牌
+    const authorized = await verifyAuth(auth)
+    if (!authorized) {
+      respondNative(requestId, 401, fail('未配对或令牌失效', 401))
+      return
+    }
+
+    if (method === 'POST' && path === '/api/cast') {
+      const musicInfo = data.musicInfo as CastMusicInfo | undefined
+      if (!musicInfo) {
+        respondNative(requestId, 400, fail('缺少歌曲信息'))
+        return
+      }
+      const success = await castMusic(musicInfo)
+      respondNative(requestId, success ? 200 : 400, success ? ok() : fail('歌曲信息不完整'))
+      return
+    }
+
+    if (method === 'POST' && path === '/api/control') {
+      const command = data.command as RemoteCommand | undefined
+      if (!command?.action) {
+        respondNative(requestId, 400, fail('缺少控制命令'))
+        return
+      }
+      await runRemoteCommand(command)
+      respondNative(requestId, 200, ok())
+      return
+    }
+
+    if (method === 'GET' && path === '/api/status') {
+      respondNative(requestId, 200, ok({ status: getPlaybackStatus() }))
+      return
+    }
+
+    if (method === 'POST' && path === '/api/unpair') {
+      await removeAuthorizedPeer(authorized.deviceId)
+      respondNative(requestId, 200, ok())
+      return
+    }
+
+    respondNative(requestId, 404, fail('not found', 404))
+  } catch (err: any) {
+    const message: string = typeof err?.message === 'string' ? String(err.message) : '处理失败'
+    log.error('设备投送请求处理失败：', message)
+    respondNative(requestId, 500, fail(message, 500))
+  }
+}
+
+/** 全局安装一次请求订阅（心跳订阅由 discovery 模块负责） */
+export const installPeerCastServer = (): void => {
+  if (installed) return
+  installed = true
+  installPeerDiscovery()
+  subscribePeerCast({
+    onRequest: (request) => { void handleRequest(request) },
+    onBeacon: () => {},
+  })
+}
+
+/** 应用当前设置：启停常驻服务、广播心跳、设备发现，并持久化 */
+export const applyPeerCastSettings = async(settings: PeerCastSettings): Promise<void> => {
+  installPeerCastServer()
+  const identity = await getIdentity()
+  setNativeIdentity(identity.deviceId, identity.name)
+
+  if (settings.serverEnabled) {
+    const info = await startNativeServer()
+    if (!info) {
+      const safe = { ...settings, serverEnabled: false }
+      currentSettings = safe
+      await saveSettings(safe)
+      throw new Error('无法启动局域网服务')
+    }
+    // 端口确定后重新设置身份，让心跳携带正确端口
+    setNativeIdentity(identity.deviceId, identity.name)
+    serverAddress = info.address
+    // 先更新内存开关、生成新配对码，再开放广播，避免请求先到却被总开关拦下或用到旧码
+    currentSettings = settings
+    await rotatePairCode()
+    setNativeBroadcast(true)
+  } else {
+    // 先关总开关与广播，再停服务，确保已配对设备立即失联
+    currentSettings = settings
+    setNativeBroadcast(false)
+    await stopNativeServer()
+    serverAddress = null
+    // 关闭总开关时清空配对码，禁止继续配对
+    await clearPairCode()
+  }
+
+  if (settings.discoveryEnabled) {
+    setNativeDiscovery(true)
+  } else {
+    setNativeDiscovery(false)
+    clearPeerDevices()
+  }
+
+  await saveSettings(settings)
+}
+
+/** 应用启动时按持久化设置恢复服务 */
+export const initPeerCast = async(): Promise<void> => {
+  const settings = await getSettings()
+  await applyPeerCastSettings(settings)
+}
+
+export const getCurrentPeerCastSettings = (): PeerCastSettings => currentSettings
+
+/** 获取当前常驻服务的局域网地址（含实际端口），未开启时为 null */
+export const getServerAddress = (): string | null => serverAddress

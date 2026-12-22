@@ -4,6 +4,7 @@ import PlayModeBtn from './PlayModeBtn'
 import MusicAddBtn from './MusicAddBtn'
 import TimeoutExitBtn from './TimeoutExitBtn'
 import DlnaBtn from './DlnaBtn'
+import PeerCastBtn from '@/plugins/peerCast/PeerCastBtn'
 
 export default () => {
   return (
@@ -12,6 +13,7 @@ export default () => {
       <MusicAddBtn />
       <PlayModeBtn />
       <DlnaBtn />
+      <PeerCastBtn position="left" />
     </View>
   )
 }

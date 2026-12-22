@@ -5,6 +5,7 @@ import MusicAddBtn from './MusicAddBtn'
 import DesktopLyricBtn from './DesktopLyricBtn'
 import CommentBtn from './CommentBtn'
 import DlnaBtn from './DlnaBtn'
+import PeerCastBtn from '@/plugins/peerCast/PeerCastBtn'
 
 export default () => {
   return (
@@ -14,6 +15,7 @@ export default () => {
       <PlayModeBtn />
       <CommentBtn />
       <DlnaBtn />
+      <PeerCastBtn position="bottom" />
     </View>
   )
 }
