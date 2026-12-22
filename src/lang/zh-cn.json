@@ -565,19 +565,8 @@
   "dlna_title": "DLNA 投屏",
   "dlna_desc": "设备需开启 DLNA，并与本机处于同一局域网",
   "dlna_searching": "正在搜索设备…",
-  "dlna_device_count": "发现 {count} 个设备",
   "dlna_no_device": "未发现设备，请检查设备是否已开启 DLNA、是否与本机在同一局域网",
   "dlna_rescan": "重新搜索",
-  "dlna_connect": "连接",
-  "dlna_connected": "已连接：{name}",
-  "dlna_play": "播放",
-  "dlna_pause": "暂停",
-  "dlna_stop": "停止",
-  "dlna_disconnect": "断开",
-  "dlna_volume": "音量",
-  "dlna_set_failed": "推送失败，请检查设备是否支持当前音频地址",
-  "dlna_no_url": "当前歌曲暂无可推送的播放地址",
   "dlna_connected_tip": "设备会自行获取音频，手机端已暂停播放",
-  "dlna_cast_failed": "投屏失败，请检查设备是否支持当前音频地址",
-  "dlna_now_playing": "正在投屏"
+  "dlna_cast_failed": "投屏失败，请检查设备是否支持当前音频地址"
 }

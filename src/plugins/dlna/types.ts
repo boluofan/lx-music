@@ -15,3 +15,10 @@ export interface DlnaDevice {
   controlUrl: string
   renderingControlUrl: string
 }
+
+/** 渲染器上报的播放状态 */
+export interface DlnaPlaybackState {
+  transportState: string
+  position: number | null
+  duration: number | null
+}

@@ -19,6 +19,6 @@ public class DlnaPackage implements ReactPackage {
 
   @Override
   public List<NativeModule> createNativeModules(ReactApplicationContext reactContext) {
-    return Arrays.<NativeModule>asList(new DlnaModule(reactContext));
+    return Arrays.<NativeModule>asList(new DlnaModule(reactContext), new DlnaProxyModule(reactContext));
   }
 }

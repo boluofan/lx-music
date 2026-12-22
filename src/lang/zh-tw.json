@@ -565,19 +565,8 @@
   "dlna_title": "DLNA 投放",
   "dlna_desc": "裝置需開啟 DLNA，並與本機處於同一區域網路",
   "dlna_searching": "正在搜尋裝置…",
-  "dlna_device_count": "發現 {count} 個裝置",
   "dlna_no_device": "未發現裝置，請檢查裝置是否已開啟 DLNA、是否與本機在同一區域網路",
   "dlna_rescan": "重新搜尋",
-  "dlna_connect": "連線",
-  "dlna_connected": "已連線：{name}",
-  "dlna_play": "播放",
-  "dlna_pause": "暫停",
-  "dlna_stop": "停止",
-  "dlna_disconnect": "中斷",
-  "dlna_volume": "音量",
-  "dlna_set_failed": "推送失敗，請檢查裝置是否支援當前音訊位址",
-  "dlna_no_url": "目前歌曲暫無可推送的播放位址",
   "dlna_connected_tip": "裝置會自行取得音訊，手機端已暫停播放",
-  "dlna_cast_failed": "投放失敗，請檢查裝置是否支援當前音訊位址",
-  "dlna_now_playing": "正在投放"
+  "dlna_cast_failed": "投放失敗，請檢查裝置是否支援當前音訊位址"
 }

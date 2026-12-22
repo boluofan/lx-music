@@ -2,15 +2,13 @@ import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from '
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { Icon } from '@/components/common/Icon'
 import Popup, { type PopupProps, type PopupType } from '@/components/common/Popup'
-import Button from '@/components/common/Button'
-import Slider from '@/components/common/Slider'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle, toast } from '@/utils/tools'
 import DlnaIcon from './DlnaIcon'
 import { discoverDevices } from './discovery'
-import { castToDevice, disconnectDlna, setDlnaVolume, stopDlna, toggleDlnaPlay, useDlnaSession } from './session'
+import { castToDevice, useDlnaSession } from './session'
 import type { DlnaDevice } from './types'
 
 export interface DlnaModalType {
@@ -94,32 +92,6 @@ const DlnaModal = forwardRef<DlnaModalType, DlnaModalProps>(({ position = 'left'
                     )
                   })}
             </ScrollView>
-
-            {session.device
-              ? (
-                  <View style={styles.bottom}>
-                    <Text size={12} color={theme['c-font-label']}>{t('dlna_now_playing')}</Text>
-                    <Text size={15} numberOfLines={1} style={styles.songName}>
-                      {session.title}{session.artist ? ` - ${session.artist}` : ''}
-                    </Text>
-                    <View style={styles.controls}>
-                      <Button style={styles.controlBtn} onPress={() => { void toggleDlnaPlay() }}>
-                        <Icon name={session.playing ? 'pause' : 'play'} size={18} color={theme['c-primary']} />
-                      </Button>
-                      <Button style={styles.controlBtn} onPress={() => { void stopDlna() }}>
-                        <Text size={13} color={theme['c-font-label']}>{t('dlna_stop')}</Text>
-                      </Button>
-                      <Button style={styles.controlBtn} onPress={() => { void disconnectDlna() }}>
-                        <Text size={13} color={theme['c-font-label']}>{t('dlna_disconnect')}</Text>
-                      </Button>
-                    </View>
-                    <View style={styles.volumeRow}>
-                      <Icon name="volume-medium" size={16} color={theme['c-font-label']} />
-                      <Slider minimumValue={0} maximumValue={100} step={1} value={session.volume} onSlidingComplete={setDlnaVolume} />
-                    </View>
-                  </View>
-                )
-              : null}
           </View>
         </Popup>
       )
@@ -166,28 +138,6 @@ const styles = createStyle({
   },
   deviceName: {
     flex: 1,
-  },
-  bottom: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  songName: {
-    paddingVertical: 4,
-  },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingVertical: 8,
-  },
-  controlBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  volumeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
 })
 

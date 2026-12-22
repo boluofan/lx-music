@@ -23,11 +23,18 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** DLNA 设备发现模块：通过 SSDP 组播搜索局域网内的媒体渲染器 */
+/** DLNA 设备发现模块：按服务类型发送 SSDP M-SEARCH，收集媒体渲染器响应 */
 public class DlnaModule extends ReactContextBaseJavaModule {
   private static final String TAG = "DlnaModule";
   private static final String MULTICAST_ADDRESS = "239.255.255.250";
   private static final int SSDP_PORT = 1900;
+  private static final String[] SEARCH_TARGETS = new String[] {
+    "upnp:rootdevice",
+    "ssdp:all",
+    "urn:schemas-upnp-org:device:MediaRenderer:1",
+    "urn:schemas-upnp-org:service:AVTransport:1",
+    "urn:schemas-upnp-org:service:RenderingControl:1"
+  };
 
   private final ReactApplicationContext reactContext;
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -42,7 +49,7 @@ public class DlnaModule extends ReactContextBaseJavaModule {
     return "DlnaModule";
   }
 
-  /** 搜索设备，返回响应头列表（location / st / usn / server），由 JS 侧拉取描述并筛选渲染器 */
+  /** 搜索设备，返回按 USN 去重的响应头列表，由 JS 侧拉取描述并筛选渲染器 */
   @ReactMethod
   public void discover(int timeoutMs, Promise promise) {
     executor.execute(() -> {
@@ -61,8 +68,9 @@ public class DlnaModule extends ReactContextBaseJavaModule {
         }
 
         InetAddress group = InetAddress.getByName(MULTICAST_ADDRESS);
-        sendMSearch(socket, group, "ssdp:all");
-        sendMSearch(socket, group, "urn:schemas-upnp-org:device:MediaRenderer:1");
+        for (String target : SEARCH_TARGETS) {
+          sendMSearch(socket, group, target);
+        }
 
         long deadline = System.currentTimeMillis() + timeoutMs;
         Map<String, WritableMap> found = new LinkedHashMap<>();
@@ -73,7 +81,10 @@ public class DlnaModule extends ReactContextBaseJavaModule {
             socket.receive(packet);
             String response = new String(packet.getData(), packet.getOffset(), packet.getLength(), StandardCharsets.UTF_8);
             WritableMap item = parseResponse(response);
-            if (item != null) found.putIfAbsent(item.getString("location"), item);
+            if (item == null) continue;
+            String usn = valueOrEmpty(readHeaders(response), "usn");
+            String key = usn.isEmpty() ? item.getString("location") : usn;
+            found.putIfAbsent(key, item);
           } catch (SocketTimeoutException ignored) {
             // 超时继续等待，直到整体截止时间
           }
@@ -108,15 +119,11 @@ public class DlnaModule extends ReactContextBaseJavaModule {
 
   private WritableMap parseResponse(String response) {
     String[] lines = response.split("\\r?\\n");
-    if (lines.length == 0 || !lines[0].toUpperCase(Locale.US).contains(" 200 ")) return null;
-    Map<String, String> headers = new LinkedHashMap<>();
-    for (int i = 1; i < lines.length; i++) {
-      int index = lines[i].indexOf(':');
-      if (index < 0) continue;
-      String key = lines[i].substring(0, index).trim().toLowerCase(Locale.US);
-      String value = lines[i].substring(index + 1).trim();
-      if (!headers.containsKey(key)) headers.put(key, value);
-    }
+    if (lines.length == 0) return null;
+    String status = lines[0].trim().toUpperCase(Locale.US);
+    if (!status.startsWith("HTTP/1.1 200") && !status.startsWith("HTTP/1.0 200") && !status.startsWith("NOTIFY")) return null;
+
+    Map<String, String> headers = readHeaders(response);
     String location = headers.get("location");
     if (location == null || location.isEmpty()) return null;
     WritableMap item = Arguments.createMap();
@@ -125,6 +132,19 @@ public class DlnaModule extends ReactContextBaseJavaModule {
     item.putString("usn", valueOrEmpty(headers, "usn"));
     item.putString("server", valueOrEmpty(headers, "server"));
     return item;
+  }
+
+  private Map<String, String> readHeaders(String response) {
+    Map<String, String> headers = new LinkedHashMap<>();
+    String[] lines = response.split("\\r?\\n");
+    for (int i = 1; i < lines.length; i++) {
+      int index = lines[i].indexOf(':');
+      if (index < 0) continue;
+      String key = lines[i].substring(0, index).trim().toLowerCase(Locale.US);
+      String value = lines[i].substring(index + 1).trim();
+      if (!headers.containsKey(key)) headers.put(key, value);
+    }
+    return headers;
   }
 
   private String valueOrEmpty(Map<String, String> headers, String key) {

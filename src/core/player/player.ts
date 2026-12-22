@@ -28,6 +28,8 @@ import { checkIgnoringBatteryOptimization, checkNotificationPermission, debounce
 import { LIST_IDS } from '@/config/constant'
 import { addListMusics, removeListMusics } from '@/core/list'
 import { addDislikeInfo } from '@/core/dislikeList'
+import { isDlnaRemoteActive } from '@/plugins/dlna/remoteFlag'
+import { remotePause, remotePlay, remotePlayNext, remotePlayPrev, remoteTogglePlay } from '@/plugins/dlna/remote'
 
 // import { checkMusicFileAvailable } from '@renderer/utils/music'
 
@@ -408,7 +410,11 @@ const handlePlayNext = async(playMusicInfo: LX.Player.PlayMusicInfo) => {
  * @param isAutoToggle 是否自动切换
  * @returns
  */
-export const playNext = async(isAutoToggle = false): Promise<void> => {
+export const playNext = async(isAutoToggle = false, skipDlnaRemote = false): Promise<void> => {
+  if (!skipDlnaRemote && isDlnaRemoteActive()) {
+    await remotePlayNext(isAutoToggle)
+    return
+  }
   if (playerState.tempPlayList.length) { // 如果稍后播放列表存在歌曲则直接播放改列表的歌曲
     const playMusicInfo = playerState.tempPlayList[0]
     removeTempPlayList(0)
@@ -507,7 +513,11 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
 /**
  * 上一曲
  */
-export const playPrev = async(isAutoToggle = false): Promise<void> => {
+export const playPrev = async(isAutoToggle = false, skipDlnaRemote = false): Promise<void> => {
+  if (!skipDlnaRemote && isDlnaRemoteActive()) {
+    await remotePlayPrev(isAutoToggle)
+    return
+  }
   const playMusicInfo = playerState.playMusicInfo
   if (playMusicInfo.musicInfo == null) return handleToggleStop()
   const playInfo = playerState.playInfo
@@ -594,7 +604,11 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
 /**
  * 恢复播放
  */
-export const play = () => {
+export const play = (skipDlnaRemote = false) => {
+  if (!skipDlnaRemote && isDlnaRemoteActive()) {
+    void remotePlay()
+    return
+  }
   if (playerState.playMusicInfo.musicInfo == null) return
   if (isEmpty()) {
     if (createGettingUrlId(playerState.playMusicInfo.musicInfo) != global.lx.gettingUrlId) setMusicUrl(playerState.playMusicInfo.musicInfo)
@@ -606,7 +620,11 @@ export const play = () => {
 /**
  * 暂停播放
  */
-export const pause = async() => {
+export const pause = async(skipDlnaRemote = false) => {
+  if (!skipDlnaRemote && isDlnaRemoteActive()) {
+    await remotePause()
+    return
+  }
   await setPause()
 }
 
@@ -623,7 +641,11 @@ export const stop = async() => {
 /**
  * 播放、暂停播放切换
  */
-export const togglePlay = () => {
+export const togglePlay = (skipDlnaRemote = false) => {
+  if (!skipDlnaRemote && isDlnaRemoteActive()) {
+    void remoteTogglePlay()
+    return
+  }
   global.lx.isPlayedStop &&= false
   if (playerState.isPlay) {
     void pause()

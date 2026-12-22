@@ -4,6 +4,7 @@ import { defaultUrl } from '@/config'
 // import { action as playerAction } from '@/store/modules/player'
 import settingState from '@/store/setting/state'
 import playerState from '@/store/player/state'
+import { isDlnaRemoteActive } from '@/plugins/dlna/remoteFlag'
 
 
 const list: LX.Player.Track[] = []
@@ -167,7 +168,7 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
 
       // TODO startupAutoPlay
       // if (startupAutoPlay) store.dispatch(playerAction.playMusic())
-      } else {
+      } else if (!isDlnaRemoteActive()) {
         await TrackPlayer.play()
       }
     }
@@ -175,7 +176,7 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
     await TrackPlayer.pause()
     if (!isTempTrack(track.id as string)) {
       await TrackPlayer.seekTo(time)
-      await TrackPlayer.play()
+      if (!isDlnaRemoteActive()) await TrackPlayer.play()
     }
   }
 

@@ -9,6 +9,8 @@ import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
 import { onScreenStateChange } from '@/utils/nativeModules/utils'
 import { AppState } from 'react-native'
+import { isDlnaRemoteActive } from '@/plugins/dlna/remoteFlag'
+import { remoteSeek } from '@/plugins/dlna/remote'
 
 const delaySavePlayInfo = throttleBackgroundTimer(() => {
   void savePlayInfo({
@@ -27,6 +29,7 @@ export default () => {
   let isScreenOn = true
 
   const getCurrentTime = () => {
+    if (isDlnaRemoteActive()) return
     let id = playerState.musicInfo.id
     void getPosition().then(position => {
       if (!position || id != playerState.musicInfo.id) return
@@ -72,6 +75,10 @@ export default () => {
 
   const setProgress = (time: number, maxTime?: number) => {
     if (!playerState.musicInfo.id) return
+    if (isDlnaRemoteActive()) {
+      void remoteSeek(time, maxTime)
+      return
+    }
     // console.log('setProgress', time, maxTime)
     setNowPlayTime(time)
     void setCurrentTime(time)
