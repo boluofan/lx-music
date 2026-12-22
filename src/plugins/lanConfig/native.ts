@@ -39,9 +39,11 @@ type SourceScriptHandler = (script: string) => void
 type SourceUrlHandler = (url: string) => void
 type LxserverHandler = (address: string, token: string) => void
 type SearchHandler = (keyword: string) => void
+type SyncHandler = (host: string, code: string) => void
+type DislikeRulesHandler = (rules: string) => void
 
 /**
- * 订阅手机端提交的四类配置。
+ * 订阅手机端提交的六类配置。
  * 返回取消订阅函数，重复调用会先移除旧监听，避免多次注册。
  */
 export const subscribeLanConfig = (handlers: {
@@ -49,6 +51,8 @@ export const subscribeLanConfig = (handlers: {
   onSourceUrl: SourceUrlHandler
   onLxserver: LxserverHandler
   onSearch: SearchHandler
+  onSync: SyncHandler
+  onDislikeRules: DislikeRulesHandler
 }): (() => void) => {
   if (!LanConfigModule) return () => {}
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -58,6 +62,8 @@ export const subscribeLanConfig = (handlers: {
     emitter.addListener('lan-config-source', (e: { url: string }) => { handlers.onSourceUrl(e.url) }),
     emitter.addListener('lan-config-lxserver', (e: { address: string, token: string }) => { handlers.onLxserver(e.address, e.token) }),
     emitter.addListener('lan-config-search', (e: { keyword: string }) => { handlers.onSearch(e.keyword) }),
+    emitter.addListener('lan-config-sync', (e: { host: string, code: string }) => { handlers.onSync(e.host, e.code) }),
+    emitter.addListener('lan-config-dislike-rules', (e: { rules: string }) => { handlers.onDislikeRules(e.rules) }),
   ]
   return () => { for (const sub of subs) sub.remove() }
 }

@@ -9,6 +9,7 @@ import { toast } from '@/utils/tools'
 import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import { state, useRuleNum } from '@/store/dislikeList'
+import { LanConfigEntry } from '@/plugins/lanConfig'
 import DislikeEditModal, { type DislikeEditModalType } from './DislikeEditModal'
 import { overwirteDislikeInfo } from '@/core/dislikeList'
 
@@ -34,6 +35,7 @@ export default memo(() => {
       </View>
       <View style={styles.btn}>
         <Button onPress={handleShow}>{t('setting_other_dislike_list_show_btn')}</Button>
+        <LanConfigEntry tab="rules" labelKey="lan_config_rules_btn" />
       </View>
       <DislikeEditModal ref={modalRef} onSave={handleSave} />
     </SubTitle>

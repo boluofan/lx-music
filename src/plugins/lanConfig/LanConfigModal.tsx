@@ -14,14 +14,14 @@ export interface LanConfigModalType {
   show: () => void
 }
 
-export type LanConfigTab = 'script' | 'url' | 'lxserver' | 'search'
+export type LanConfigTab = 'script' | 'url' | 'lxserver' | 'search' | 'sync' | 'rules'
 
 /** 给地址加上入口页签后缀，网页据此自动切到对应页签 */
 const withTab = (address: string, tab: LanConfigTab): string => `${address}/#${tab}`
 
 /**
  * 横屏局域网配置弹窗：启动本地服务并展示二维码。
- * 手机扫码后在网页里提交音源 / lxserver / 搜索关键字。
+ * 手机扫码后在网页里提交音源 / lxserver / 搜索关键字 / 数据同步 / 不喜欢规则。
  */
 interface Props {
   /** 扫码打开的网页默认落在哪个页签 */

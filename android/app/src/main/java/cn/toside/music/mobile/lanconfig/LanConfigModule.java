@@ -65,6 +65,21 @@ public class LanConfigModule extends ReactContextBaseJavaModule {
       }
 
       @Override
+      public void onSync(String host, String code) {
+        WritableMap params = Arguments.createMap();
+        params.putString("host", host);
+        params.putString("code", code);
+        event.sendEvent(LanConfigEvent.EVENT_SYNC, params);
+      }
+
+      @Override
+      public void onDislikeRules(String rules) {
+        WritableMap params = Arguments.createMap();
+        params.putString("rules", rules);
+        event.sendEvent(LanConfigEvent.EVENT_DISLIKE_RULES, params);
+      }
+
+      @Override
       public boolean checkToken(String token) {
         // 一期不做配对，默认放行；二期在此接入配对码校验
         return true;

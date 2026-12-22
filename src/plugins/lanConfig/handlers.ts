@@ -3,6 +3,9 @@ import { importUserApi } from '@/core/userApi'
 import { updateSetting, setNavActiveId } from '@/core/common'
 import { verifyLxServer, setVerifiedUsername, getLxServerVerifiedKey } from '@/core/lxserver'
 import { setSearchText } from '@/core/search/search'
+import { connectServer } from '@/plugins/sync'
+import { addSyncHostHistory, setSyncHost } from '@/plugins/sync/data'
+import { overwirteDislikeInfo } from '@/core/dislikeList'
 import { toast } from '@/utils/tools'
 import { log } from '@/utils/log'
 import { emitLanConfigSearch, emitLanConfigSubmitted } from './event'
@@ -72,6 +75,29 @@ export const installLanConfigHandlers = () => {
       setNavActiveId('nav_search')
       // 搜索页挂载后通过事件收到关键字并执行搜索
       emitLanConfigSearch(keyword)
+    },
+    onSync: (host, code) => {
+      emitLanConfigSubmitted()
+      const t = global.i18n.t
+      updateSetting({ 'sync.enable': true })
+      void setSyncHost(host)
+      void addSyncHostHistory(host)
+      // 授权码仅用于本次认证，成功握手后由 sync 模块持久化密钥
+      void connectServer(host, code || undefined).then(() => {
+        toast(t('lan_config_sync_ok'))
+      }).catch((err: any) => {
+        toast(t('lan_config_sync_failed', { message: err?.message ?? '未知错误' }), 'long')
+      })
+    },
+    onDislikeRules: (rules) => {
+      emitLanConfigSubmitted()
+      const t = global.i18n.t
+      void overwirteDislikeInfo(rules).then(() => {
+        toast(t('lan_config_rules_ok'))
+      }).catch((err: any) => {
+        log.error(err?.stack ?? String(err))
+        toast(t('lan_config_rules_failed', { message: err?.message ?? '未知错误' }), 'long')
+      })
     },
   })
 }

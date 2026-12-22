@@ -29,6 +29,10 @@ class LanConfigServer {
     void onLxserver(String address, String token);
     /** 收到搜索关键字，交给 RN 打开搜索页 */
     void onSearch(String keyword);
+    /** 收到数据同步配置，交给 RN 保存并连接 */
+    void onSync(String host, String code);
+    /** 收到不喜欢规则，交给 RN 覆盖写入 */
+    void onDislikeRules(String rules);
     /** token 校验钩子：默认放行，二期配对时在此校验 */
     boolean checkToken(String token);
   }
@@ -186,6 +190,20 @@ class LanConfigServer {
         String keyword = jsonString(body, "keyword");
         if (keyword == null || keyword.isEmpty()) { respondJson(client, 400, "{\"ok\":false,\"msg\":\"缺少关键字\"}"); return; }
         callback.onSearch(keyword);
+        respondJson(client, 200, "{\"ok\":true}");
+      } else if ("POST".equals(method) && "/api/sync".equals(path)) {
+        if (!check(auth)) { respondJson(client, 403, "{\"ok\":false,\"msg\":\"forbidden\"}"); return; }
+        String host = jsonString(body, "host");
+        String code = jsonString(body, "code");
+        if (host == null || host.isEmpty()) { respondJson(client, 400, "{\"ok\":false,\"msg\":\"缺少同步服务网址\"}"); return; }
+        if (code == null) code = "";
+        callback.onSync(host, code);
+        respondJson(client, 200, "{\"ok\":true}");
+      } else if ("POST".equals(method) && "/api/dislike-rules".equals(path)) {
+        if (!check(auth)) { respondJson(client, 403, "{\"ok\":false,\"msg\":\"forbidden\"}"); return; }
+        String rules = jsonString(body, "rules");
+        if (rules == null) { respondJson(client, 400, "{\"ok\":false,\"msg\":\"缺少规则内容\"}"); return; }
+        callback.onDislikeRules(rules);
         respondJson(client, 200, "{\"ok\":true}");
       } else {
         respondJson(client, 404, "{\"ok\":false,\"msg\":\"not found\"}");
