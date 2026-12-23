@@ -12,11 +12,12 @@ import { applyPeerCastSettings, getAuthorizedPeers, getPairCodeState, getServerA
 import { removeAuthorizedPeer } from './storage'
 import type { AuthorizedPeer, PeerCastSettings } from './types'
 
-/** A 端（被控端）设置：打开开放配对后常驻服务并广播心跳，展示配对码供 B 端输入 */
+/** A 端（被控端）设置：总开关控制常驻服务，配对开关控制是否展示配对码并广播心跳 */
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
   const [enabled, setEnabled] = useState(false)
+  const [pairingEnabled, setPairingEnabled] = useState(true)
   const [pairCode, setPairCode] = useState('')
   const [remaining, setRemaining] = useState(60)
   const [localAddress, setLocalAddress] = useState<string | null>(null)
@@ -27,10 +28,11 @@ export default memo(() => {
   const refresh = useCallback(async() => {
     const [s, peers] = await Promise.all([getSettings(), getAuthorizedPeers()])
     setEnabled(s.serverEnabled)
+    setPairingEnabled(s.pairingEnabled)
     setAuthorized(peers)
     setLocalAddress(getServerAddress())
-    // 总开关关闭时不读取配对码（getPairCodeState 会自动生成），保持清空状态
-    if (s.serverEnabled) {
+    // 总开关或新设备配对关闭时不读取配对码（getPairCodeState 会自动生成），保持清空状态
+    if (s.serverEnabled && s.pairingEnabled) {
       const state = await getPairCodeState()
       setPairCode(state.code)
       setRemaining(state.remaining)
@@ -48,16 +50,36 @@ export default memo(() => {
   }, [refresh])
 
   const toggleEnabled = useCallback(async(check: boolean) => {
-    // 打开开关时同时常驻服务（可被发现/配对）并监听附近设备（本端也能发现别人）
-    const next: PeerCastSettings = { serverEnabled: check, discoveryEnabled: check }
+    // 打开总开关时默认开放新设备配对并监听附近设备；关闭时一并停广播与配对
+    const next: PeerCastSettings = {
+      serverEnabled: check,
+      pairingEnabled: check,
+      discoveryEnabled: check,
+    }
     try {
       await applyPeerCastSettings(next)
       setEnabled(check)
+      setPairingEnabled(check)
       void refresh()
       toast(t(check ? 'peer_cast_server_on_tip' : 'peer_cast_server_off_tip'))
     } catch (err: any) {
       toast(t('peer_cast_server_failed', { message: err?.message ?? '' }), 'long')
-      setEnabled(false)
+      void refresh()
+    }
+  }, [refresh, t])
+
+  const togglePairing = useCallback(async(check: boolean) => {
+    // 仅切换是否允许新设备配对：保留总开关与其他设置，已授权设备不受影响
+    const s = await getSettings()
+    const next: PeerCastSettings = { ...s, pairingEnabled: check }
+    try {
+      await applyPeerCastSettings(next)
+      setPairingEnabled(check)
+      void refresh()
+      toast(t(check ? 'peer_cast_pairing_on_tip' : 'peer_cast_pairing_off_tip'))
+    } catch (err: any) {
+      toast(t('peer_cast_server_failed', { message: err?.message ?? '' }), 'long')
+      void refresh()
     }
   }, [refresh, t])
 
@@ -89,6 +111,16 @@ export default memo(() => {
       </TouchableOpacity>
       <Text size={12} color={theme['c-font-label']} style={styles.desc}>{t('peer_cast_server_desc')}</Text>
 
+      {enabled
+        ? <>
+            <TouchableOpacity style={styles.row} activeOpacity={0.5} onPress={() => { void togglePairing(!pairingEnabled) }}>
+              <Text size={14} style={styles.rowLabel}>{t('peer_cast_pairing_enable')}</Text>
+              <Icon name={pairingEnabled ? 'checkbox-marked' : 'checkbox-blank-outline'} size={18} color={theme['c-primary']} />
+            </TouchableOpacity>
+            <Text size={12} color={theme['c-font-label']} style={styles.desc}>{t('peer_cast_pairing_desc')}</Text>
+          </>
+        : null}
+
       {enabled && localAddress
         ? <TouchableOpacity style={styles.addressRow} activeOpacity={0.5} onPress={handleCopyAddress}>
             <Text size={12} color={theme['c-font-label']}>{t('peer_cast_local_address')}</Text>
@@ -97,7 +129,7 @@ export default memo(() => {
           </TouchableOpacity>
         : null}
 
-      {enabled
+      {enabled && pairingEnabled
         ? <View style={{ ...styles.pairBox, borderTopColor: theme['c-border-background'] }}>
             <Text size={13} style={styles.pairTitle}>{t('peer_cast_pair_title', { s: remaining })}</Text>
             <Text size={26} style={styles.code}>{pairCode}</Text>
@@ -105,6 +137,10 @@ export default memo(() => {
               <SettingButton onPress={() => { void handleRotateCode() }}>{t('peer_cast_code_rotate')}</SettingButton>
             </View>
           </View>
+        : null}
+
+      {enabled && !pairingEnabled
+        ? <Text size={12} color={theme['c-font-label']} style={styles.pairingOffHint}>{t('peer_cast_pairing_off_hint')}</Text>
         : null}
 
       {authorized.length
@@ -152,6 +188,9 @@ const styles = createStyle({
   desc: {
     lineHeight: 17,
     marginBottom: 10,
+  },
+  pairingOffHint: {
+    lineHeight: 17,
   },
   pairBox: {
     alignItems: 'center',

@@ -10,6 +10,7 @@ const KEY_PAIR_CODE = '@peer_cast_pair_code'
 
 const defaultSettings: PeerCastSettings = {
   serverEnabled: false,
+  pairingEnabled: true,
   discoveryEnabled: false,
 }
 

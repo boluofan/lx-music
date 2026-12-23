@@ -28,7 +28,7 @@ const verifyAuth = async(auth: string) => {
 }
 
 let installed = false
-let currentSettings: PeerCastSettings = { serverEnabled: false, discoveryEnabled: false }
+let currentSettings: PeerCastSettings = { serverEnabled: false, pairingEnabled: true, discoveryEnabled: false }
 /** 当前常驻服务的局域网地址（含实际绑定端口），供 A 端展示给 B 端手动输入 */
 let serverAddress: string | null = null
 
@@ -53,6 +53,11 @@ const handleRequest = async(request: { requestId: string, method: string, path: 
 
     // 配对：校验 A 端显示的配对码（一次性使用，60 秒有效期内自动换新），签发令牌并保存授权
     if (method === 'POST' && path === '/api/pair') {
+      // 关闭新设备配对后隐藏配对码并拒绝新配对，已配对设备的令牌继续有效
+      if (!currentSettings.pairingEnabled) {
+        respondNative(requestId, 403, fail('已关闭新设备配对', 403))
+        return
+      }
       const code = typeof data.code === 'string' ? data.code.trim() : ''
       const deviceId = typeof data.deviceId === 'string' ? data.deviceId.trim() : ''
       const name = typeof data.name === 'string' ? data.name.trim() : ''
@@ -151,30 +156,47 @@ export const installPeerCastServer = (): void => {
   })
 }
 
+export const getCurrentPeerCastSettings = (): PeerCastSettings => currentSettings
+
+/** 更新内存中的当前设置：统一经此写入，避免异步流程中直接重赋值触发竞态告警 */
+const setCurrentSettings = (settings: PeerCastSettings): void => {
+  currentSettings = settings
+}
+
 /** 应用当前设置：启停常驻服务、广播心跳、设备发现，并持久化 */
 export const applyPeerCastSettings = async(settings: PeerCastSettings): Promise<void> => {
   installPeerCastServer()
   const identity = await getIdentity()
   setNativeIdentity(identity.deviceId, identity.name)
 
+  const prev = getCurrentPeerCastSettings()
+  const wasServerEnabled = prev.serverEnabled
+  const wasPairingEnabled = prev.pairingEnabled
   if (settings.serverEnabled) {
     const info = await startNativeServer()
     if (!info) {
       const safe = { ...settings, serverEnabled: false }
-      currentSettings = safe
+      setCurrentSettings(safe)
       await saveSettings(safe)
       throw new Error('无法启动局域网服务')
     }
     // 端口确定后重新设置身份，让心跳携带正确端口
     setNativeIdentity(identity.deviceId, identity.name)
     serverAddress = info.address
-    // 先更新内存开关、生成新配对码，再开放广播，避免请求先到却被总开关拦下或用到旧码
-    currentSettings = settings
-    await rotatePairCode()
-    setNativeBroadcast(true)
+    // 先更新内存开关再处理配对码与广播，避免请求先到却被旧状态拦下或用到旧码
+    setCurrentSettings(settings)
+    if (settings.pairingEnabled) {
+      // 首次开启服务或从「关闭配对」恢复时生成新配对码；仅修改其他设置时不轮换
+      if (!wasServerEnabled || !wasPairingEnabled) await rotatePairCode()
+      setNativeBroadcast(true)
+    } else {
+      // 关闭新设备配对：隐藏并清空配对码、停止广播，但保留常驻服务供已配对设备控制
+      await clearPairCode()
+      setNativeBroadcast(false)
+    }
   } else {
     // 先关总开关与广播，再停服务，确保已配对设备立即失联
-    currentSettings = settings
+    setCurrentSettings(settings)
     setNativeBroadcast(false)
     await stopNativeServer()
     serverAddress = null
@@ -198,8 +220,6 @@ export const initPeerCast = async(): Promise<void> => {
   await applyPeerCastSettings(settings)
   await restoreActivePeer()
 }
-
-export const getCurrentPeerCastSettings = (): PeerCastSettings => currentSettings
 
 /** 获取当前常驻服务的局域网地址（含实际端口），未开启时为 null */
 export const getServerAddress = (): string | null => serverAddress

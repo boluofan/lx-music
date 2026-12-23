@@ -36,8 +36,10 @@ export interface PeerIdentity {
 
 /** A 端开关配置 */
 export interface PeerCastSettings {
-  /** 是否允许被局域网内其他设备发现并投送（开启后会常驻 HTTP 服务并广播心跳） */
+  /** 允许被控制总开关：开启后常驻 HTTP 服务，已配对设备可控制本机 */
   serverEnabled: boolean
+  /** 允许新设备配对：开启后显示配对码并广播心跳；关闭后隐藏配对码且不再被发现，已配对设备仍可控制 */
+  pairingEnabled: boolean
   /** 是否主动发现局域网内其他设备 */
   discoveryEnabled: boolean
 }
