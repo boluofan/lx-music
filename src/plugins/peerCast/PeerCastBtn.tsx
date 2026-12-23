@@ -1,31 +1,55 @@
-import { memo, useRef } from 'react'
+import { memo, useCallback, useState } from 'react'
 import { TouchableOpacity } from 'react-native'
 import IconMaterialIcons from 'react-native-vector-icons/MaterialIcons'
+import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { scaleSizeW } from '@/utils/pixelRatio'
-import PeerCastModal, { type PeerCastModalType } from './PeerCastModal'
-import { useActivePeer } from './session'
+import { toast } from '@/utils/tools'
+import { getActivePeer } from './session'
+import { enterPeerCastRemote, exitPeerCastRemote } from './remote'
+import { usePeerCastRemoteActive } from './remoteFlag'
 
-/** 播放页设备投送按钮：打开控制端面板发现附近设备、投送当前歌曲并遥控 */
-export default memo(({ size = 22, position = 'left' }: { size?: number, position?: 'left' | 'bottom' }) => {
-  const modalRef = useRef<PeerCastModalType>(null)
-  const activePeer = useActivePeer()
+/** 播放页设备投送开关：打开连接设置页勾选的设备并用播放页按钮控制 A，关闭恢复本地播放 */
+export default memo(({ size = 22 }: { size?: number, position?: 'left' | 'bottom' }) => {
   const theme = useTheme()
+  const t = useI18n()
+  const remoteActive = usePeerCastRemoteActive()
+  const [connecting, setConnecting] = useState(false)
+
+  const handleToggle = useCallback(async() => {
+    if (connecting) return
+    if (remoteActive) {
+      exitPeerCastRemote()
+      toast(t('peer_cast_remote_off'))
+      return
+    }
+    const peer = getActivePeer()
+    if (!peer) {
+      toast(t('peer_cast_no_target'), 'long')
+      return
+    }
+    setConnecting(true)
+    try {
+      await enterPeerCastRemote(peer)
+      toast(t('peer_cast_remote_on', { name: peer.name }))
+    } catch (err: any) {
+      toast(t('peer_cast_remote_failed', { message: err?.message ?? '' }), 'long')
+    } finally {
+      setConnecting(false)
+    }
+  }, [connecting, remoteActive, t])
 
   return (
-    <>
-      <TouchableOpacity
-        activeOpacity={0.5}
-        onPress={() => { modalRef.current?.show() }}
-        style={{ justifyContent: 'center', alignItems: 'center', padding: 4 }}
-      >
-        <IconMaterialIcons
-          name="devices"
-          size={scaleSizeW(size)}
-          color={activePeer ? theme['c-primary'] : theme['c-font-label']}
-        />
-      </TouchableOpacity>
-      <PeerCastModal ref={modalRef} position={position} />
-    </>
+    <TouchableOpacity
+      activeOpacity={0.5}
+      onPress={() => { void handleToggle() }}
+      style={{ justifyContent: 'center', alignItems: 'center', padding: 4 }}
+    >
+      <IconMaterialIcons
+        name={remoteActive ? 'cast-connected' : 'devices'}
+        size={scaleSizeW(size)}
+        color={remoteActive ? theme['c-primary'] : theme['c-font-label']}
+      />
+    </TouchableOpacity>
   )
 })

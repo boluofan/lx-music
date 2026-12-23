@@ -8,6 +8,7 @@ import { exitApp } from '@/core/common'
 import { getCurrentTrackId } from './playList'
 import { pause, play, playNext, playPrev } from '@/core/player/player'
 import { isDlnaRemoteActive } from '@/plugins/dlna/remoteFlag'
+import { isPeerCastRemoteActive } from '@/plugins/peerCast/remoteFlag'
 
 let isInitialized = false
 
@@ -79,7 +80,7 @@ const registerPlaybackService = async() => {
 
   TrackPlayer.addEventListener(TPEvent.PlaybackState, async info => {
     if (global.lx.gettingUrlId || isTempId()) return
-    if (isDlnaRemoteActive()) return
+    if (isDlnaRemoteActive() || isPeerCastRemoteActive()) return
     // let currentIsPlaying = false
 
     switch (info.state) {

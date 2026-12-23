@@ -3,6 +3,7 @@ import type { AuthorizedPeer, PairedPeer, PeerCastSettings, PeerIdentity } from 
 
 const KEY_IDENTITY = '@peer_cast_identity'
 const KEY_PAIRED = '@peer_cast_paired'
+const KEY_ACTIVE_PEER = '@peer_cast_active_peer'
 const KEY_AUTHORIZED = '@peer_cast_authorized'
 const KEY_SETTINGS = '@peer_cast_settings'
 const KEY_PAIR_CODE = '@peer_cast_pair_code'
@@ -96,6 +97,16 @@ export const addPairedPeer = async(peer: PairedPeer): Promise<void> => {
 
 export const removePairedPeer = async(deviceId: string): Promise<void> => {
   await savePairedPeers((await getPairedPeers()).filter(p => p.deviceId !== deviceId))
+}
+
+/** B 端当前选中的控制目标 deviceId（跨启动持久化） */
+export const getActivePeerId = async(): Promise<string | null> => {
+  return AsyncStorage.getItem(KEY_ACTIVE_PEER)
+}
+
+export const saveActivePeerId = async(deviceId: string | null): Promise<void> => {
+  if (deviceId) await AsyncStorage.setItem(KEY_ACTIVE_PEER, deviceId)
+  else await AsyncStorage.removeItem(KEY_ACTIVE_PEER)
 }
 
 /** A 端已授权的控制端列表 */

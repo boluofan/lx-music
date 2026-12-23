@@ -5,6 +5,7 @@ import { defaultUrl } from '@/config'
 import settingState from '@/store/setting/state'
 import playerState from '@/store/player/state'
 import { isDlnaRemoteActive } from '@/plugins/dlna/remoteFlag'
+import { isPeerCastRemoteActive } from '@/plugins/peerCast/remoteFlag'
 
 
 const list: LX.Player.Track[] = []
@@ -168,7 +169,7 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
 
       // TODO startupAutoPlay
       // if (startupAutoPlay) store.dispatch(playerAction.playMusic())
-      } else if (!isDlnaRemoteActive()) {
+      } else if (!isDlnaRemoteActive() && !isPeerCastRemoteActive()) {
         await TrackPlayer.play()
       }
     }
@@ -176,7 +177,7 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
     await TrackPlayer.pause()
     if (!isTempTrack(track.id as string)) {
       await TrackPlayer.seekTo(time)
-      if (!isDlnaRemoteActive()) await TrackPlayer.play()
+      if (!isDlnaRemoteActive() && !isPeerCastRemoteActive()) await TrackPlayer.play()
     }
   }
 

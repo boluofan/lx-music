@@ -2,6 +2,7 @@ import { subscribePeerCast, respondNative, setNativeBroadcast, setNativeDiscover
 import { installPeerDiscovery, clearPeerDevices } from './discovery'
 import { addAuthorizedPeer, clearPairCode, getAuthorizedPeers, getIdentity, getPairCode, getSettings, removeAuthorizedPeer, rotatePairCode, saveSettings } from './storage'
 import { castMusic, getPlaybackStatus, runRemoteCommand } from './playback'
+import { restoreActivePeer } from './session'
 import { log } from '@/utils/log'
 import type { CastMusicInfo, PeerCastSettings, RemoteCommand } from './types'
 
@@ -48,7 +49,7 @@ const handleRequest = async(request: { requestId: string, method: string, path: 
       return
     }
 
-    // 配对：校验 A 端显示的配对码，签发令牌并保存授权，之后轮换配对码
+    // 配对：校验 A 端显示的配对码（一次性使用，60 秒有效期内自动换新），签发令牌并保存授权
     if (method === 'POST' && path === '/api/pair') {
       const code = typeof data.code === 'string' ? data.code.trim() : ''
       const deviceId = typeof data.deviceId === 'string' ? data.deviceId.trim() : ''
@@ -70,6 +71,7 @@ const handleRequest = async(request: { requestId: string, method: string, path: 
       }
       const token = `tk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`
       await addAuthorizedPeer({ deviceId, name: name || '未知设备', token, pairedAt: Date.now() })
+      // 配对码一次性使用：任一台设备配对成功后立即清空旧码并换新，其他设备需用 A 端显示的新配对码
       await rotatePairCode()
       respondNative(requestId, 200, ok({ token, deviceId }))
       return
@@ -179,6 +181,7 @@ export const applyPeerCastSettings = async(settings: PeerCastSettings): Promise<
 export const initPeerCast = async(): Promise<void> => {
   const settings = await getSettings()
   await applyPeerCastSettings(settings)
+  await restoreActivePeer()
 }
 
 export const getCurrentPeerCastSettings = (): PeerCastSettings => currentSettings

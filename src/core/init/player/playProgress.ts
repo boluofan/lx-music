@@ -11,6 +11,8 @@ import { onScreenStateChange } from '@/utils/nativeModules/utils'
 import { AppState } from 'react-native'
 import { isDlnaRemoteActive } from '@/plugins/dlna/remoteFlag'
 import { remoteSeek } from '@/plugins/dlna/remote'
+import { isPeerCastRemoteActive } from '@/plugins/peerCast/remoteFlag'
+import { remoteSeek as peerCastRemoteSeek } from '@/plugins/peerCast/remote'
 
 const delaySavePlayInfo = throttleBackgroundTimer(() => {
   void savePlayInfo({
@@ -29,7 +31,7 @@ export default () => {
   let isScreenOn = true
 
   const getCurrentTime = () => {
-    if (isDlnaRemoteActive()) return
+    if (isDlnaRemoteActive() || isPeerCastRemoteActive()) return
     let id = playerState.musicInfo.id
     void getPosition().then(position => {
       if (!position || id != playerState.musicInfo.id) return
@@ -77,6 +79,11 @@ export default () => {
     if (!playerState.musicInfo.id) return
     if (isDlnaRemoteActive()) {
       void remoteSeek(time, maxTime)
+      return
+    }
+    if (isPeerCastRemoteActive()) {
+      void peerCastRemoteSeek(time)
+      if (maxTime != null) setMaxplayTime(maxTime)
       return
     }
     // console.log('setProgress', time, maxTime)

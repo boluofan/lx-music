@@ -15,7 +15,7 @@ export const castMusic = async(musicInfo: CastMusicInfo): Promise<boolean> => {
   if (!musicInfo?.id || !musicInfo.source || !musicInfo.name) return false
   const isPlaying = !!playerState.playMusicInfo?.musicInfo
   addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo, isTop: true }])
-  if (isPlaying) await playNext()
+  if (isPlaying) await playNext(false, true, true)
   return true
 }
 
@@ -23,19 +23,19 @@ export const castMusic = async(musicInfo: CastMusicInfo): Promise<boolean> => {
 export const runRemoteCommand = async(command: RemoteCommand): Promise<void> => {
   switch (command.action) {
     case 'play':
-      play(true)
+      play(true, true)
       break
     case 'pause':
-      await pause(true)
+      await pause(true, true)
       break
     case 'togglePlay':
-      togglePlay(true)
+      togglePlay(true, true)
       break
     case 'next':
-      await playNext(false, true)
+      await playNext(false, true, true)
       break
     case 'prev':
-      await playPrev(false, true)
+      await playPrev(false, true, true)
       break
     case 'seek':
       if (typeof command.value === 'number') {
