@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { Icon } from '@/components/common/Icon'
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
-import Button from '@/components/common/Button'
+import SettingButton from '@/screens/Home/Views/Setting/components/Button'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
@@ -73,9 +73,7 @@ export default memo(() => {
           </ScrollView>
         : <Text size={12} color={theme['c-font-label']} style={styles.desc}>{t('peer_cast_target_empty')}</Text>}
       <View style={styles.pairBtn}>
-        <Button onPress={() => { modalRef.current?.show() }}>
-          <Text size={13}>{t('peer_cast_control_btn')}</Text>
-        </Button>
+        <SettingButton onPress={() => { modalRef.current?.show() }}>{t('peer_cast_control_btn')}</SettingButton>
       </View>
 
       <ConfirmAlert
@@ -86,7 +84,7 @@ export default memo(() => {
         confirmText={t('peer_cast_unpair_confirm')}
         onConfirm={() => { void confirmRemove() }}
       />
-      <PeerCastModal ref={modalRef} position="left" />
+      <PeerCastModal ref={modalRef} />
     </View>
   )
 })
@@ -94,9 +92,7 @@ export default memo(() => {
 const styles = createStyle({
   page: {
     paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderTopWidth: 0.5,
-    borderTopColor: 'transparent',
+    paddingTop: 10,
   },
   title: {
     marginBottom: 6,
@@ -124,6 +120,9 @@ const styles = createStyle({
     flexShrink: 1,
   },
   pairBtn: {
+    flexDirection: 'row',
     marginTop: 8,
+    // 与设置页「历史地址」按钮保持一致的底部间距
+    marginBottom: 15,
   },
 })

@@ -150,8 +150,6 @@ export default memo(({ setHost }: {
 const styles = createStyle({
   btn: {
     flexDirection: 'row',
-    marginLeft: 25,
-    marginBottom: 15,
   },
   tipText: {
     textAlign: 'center',

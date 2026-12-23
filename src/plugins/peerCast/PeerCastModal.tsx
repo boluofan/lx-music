@@ -3,7 +3,7 @@ import { ScrollView, TextInput, TouchableOpacity, View } from 'react-native'
 import IconMaterialIcons from 'react-native-vector-icons/MaterialIcons'
 import Popup, { type PopupProps, type PopupType } from '@/components/common/Popup'
 import Text from '@/components/common/Text'
-import Button from '@/components/common/Button'
+import SettingButton from '@/screens/Home/Views/Setting/components/Button'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle, toast } from '@/utils/tools'
@@ -23,7 +23,7 @@ interface PairTarget {
 }
 
 /** B 端（控制端）配对弹窗：发现附近设备或手输地址 → 输配对码配对 → 设为当前控制目标 */
-const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['position'] }>(({ position = 'left' }, ref) => {
+const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['position'] }>(({ position = 'bottom' }, ref) => {
   const popupRef = useRef<PopupType>(null)
   const [visible, setVisible] = useState(false)
   const [manualAddress, setManualAddress] = useState('')
@@ -120,12 +120,8 @@ const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['pos
                     autoFocus
                   />
                   <View style={styles.btnRow}>
-                    <Button onPress={() => { setPairTarget(null) }}>
-                      <Text size={13} color={theme['c-button-font']}>{t('cancel')}</Text>
-                    </Button>
-                    <Button onPress={() => { void handleConfirmPair() }} disabled={pairing}>
-                      <Text size={13} color={theme['c-button-font']}>{t('peer_cast_pair_confirm')}</Text>
-                    </Button>
+                    <SettingButton onPress={() => { setPairTarget(null) }}>{t('cancel')}</SettingButton>
+                    <SettingButton onPress={() => { void handleConfirmPair() }} disabled={pairing}>{t('peer_cast_pair_confirm')}</SettingButton>
                   </View>
                 </View>
               : null}
@@ -161,9 +157,7 @@ const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['pos
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <Button onPress={() => { void handleProbe() }}>
-                <Text size={13} color={theme['c-button-font']}>{t('peer_cast_manual_btn')}</Text>
-              </Button>
+              <SettingButton onPress={() => { void handleProbe() }}>{t('peer_cast_manual_btn')}</SettingButton>
             </View>
           </View>
         </Popup>
@@ -185,10 +179,10 @@ PeerCastModal.displayName = 'PeerCastModal'
 
 const styles = createStyle({
   page: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minWidth: 300,
-    maxWidth: 420,
+    width: '100%',
+    paddingHorizontal: 15,
+    paddingTop: 8,
+    paddingBottom: 15,
   },
   section: {
     marginBottom: 12,

@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { Icon } from '@/components/common/Icon'
 import IconMaterialIcons from 'react-native-vector-icons/MaterialIcons'
-import Button from '@/components/common/Button'
+import SettingButton from '@/screens/Home/Views/Setting/components/Button'
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
@@ -102,9 +102,7 @@ export default memo(() => {
             <Text size={13} style={styles.pairTitle}>{t('peer_cast_pair_title', { s: remaining })}</Text>
             <Text size={26} style={styles.code}>{pairCode}</Text>
             <View style={styles.rotateBtn}>
-              <Button onPress={() => { void handleRotateCode() }}>
-                <Text size={13} color={theme['c-button-font']}>{t('peer_cast_code_rotate')}</Text>
-              </Button>
+              <SettingButton onPress={() => { void handleRotateCode() }}>{t('peer_cast_code_rotate')}</SettingButton>
             </View>
           </View>
         : null}
