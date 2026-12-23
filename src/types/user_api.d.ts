@@ -19,6 +19,8 @@ declare namespace LX {
       description: string
       // script: string
       allowShowUpdateAlert: boolean
+      /** 在线导入时的来源地址（本地导入/旧数据为空） */
+      importUrl?: string
       author: string
       homepage: string
       version: string

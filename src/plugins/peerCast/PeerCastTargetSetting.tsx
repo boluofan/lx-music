@@ -11,6 +11,7 @@ import { getPairedPeers, setActivePeer, unpairPeer, useActivePeer } from './inde
 import { exitPeerCastRemote } from './remote'
 import { isPeerCastRemoteActive } from './remoteFlag'
 import PeerCastModal, { type PeerCastModalType } from './PeerCastModal'
+import PeerCastConfigModal, { type PeerCastConfigModalType } from './PeerCastConfigModal'
 import type { PairedPeer } from './types'
 
 /**
@@ -24,6 +25,7 @@ export default memo(() => {
   const [pendingRemove, setPendingRemove] = useState<PairedPeer | null>(null)
   const removeAlertRef = useRef<ConfirmAlertType>(null)
   const modalRef = useRef<PeerCastModalType>(null)
+  const configModalRef = useRef<PeerCastConfigModalType>(null)
   const activePeer = useActivePeer()
 
   const refresh = useCallback(async() => {
@@ -64,9 +66,14 @@ export default memo(() => {
                     <Icon name={active ? 'checkbox-marked' : 'checkbox-blank-outline'} size={17} color={theme['c-primary']} />
                     <Text size={14} style={styles.name} numberOfLines={1}>{peer.name}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity activeOpacity={0.5} onPress={() => { setPendingRemove(peer); removeAlertRef.current?.setVisible(true) }}>
-                    <Icon name="close" size={16} color={theme['c-font-label']} />
-                  </TouchableOpacity>
+                  <View style={styles.actions}>
+                    <TouchableOpacity activeOpacity={0.5} onPress={() => { configModalRef.current?.show(peer) }}>
+                      <Text size={12} color={theme['c-primary']}>{t('peer_cast_config_push')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity activeOpacity={0.5} onPress={() => { setPendingRemove(peer); removeAlertRef.current?.setVisible(true) }}>
+                      <Icon name="close" size={16} color={theme['c-font-label']} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
               )
             })}
@@ -85,6 +92,7 @@ export default memo(() => {
         onConfirm={() => { void confirmRemove() }}
       />
       <PeerCastModal ref={modalRef} />
+      <PeerCastConfigModal ref={configModalRef} />
     </View>
   )
 })
@@ -118,6 +126,11 @@ const styles = createStyle({
   },
   name: {
     flexShrink: 1,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   pairBtn: {
     flexDirection: 'row',

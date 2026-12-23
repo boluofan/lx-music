@@ -62,3 +62,80 @@ export interface PeerPlaybackStatus {
   progress: number
   duration: number
 }
+
+/** 可推送的配置项标识 */
+export type PeerConfigSection = 'sources' | 'lxserver' | 'sync'
+
+/** 自定义音源（含在线导入地址与脚本内容） */
+export interface PeerCustomSource {
+  name: string
+  /** 在线导入时的来源地址；本地 JS 导入没有地址 */
+  importUrl?: string
+  /** 音源脚本内容，A 端直接导入，避免二次下载超时 */
+  script: string
+  /** B 端当前是否正在使用该音源 */
+  active?: boolean
+}
+
+/** lxserver 接口配置 */
+export interface PeerLxServerConfig {
+  address: string
+  token: string
+  /** B 端当前是否正在使用 lxserver 音源 */
+  active?: boolean
+}
+
+/** 数据同步配置 */
+export interface PeerSyncConfig {
+  /** 同步总开关 */
+  enable: boolean
+  /** 当前同步服务地址 */
+  host: string
+  /** 同步历史地址 */
+  hostHistory: string[]
+  /** 已保存的同步鉴权信息（按服务端标识索引） */
+  authKeys: Record<string, LX.Sync.KeyInfo>
+}
+
+/** B 端推送到 A 端的应用配置（只包含勾选的项） */
+export interface PeerConfigPayload {
+  /** 勾选推送的自定义音源 */
+  sources?: PeerCustomSource[]
+  lxserver?: PeerLxServerConfig
+  sync?: PeerSyncConfig
+}
+
+/** 弹窗展示的自定义音源摘要 */
+export interface PeerCustomSourceMeta {
+  id: string
+  name: string
+  version: string
+  importUrl?: string
+  active: boolean
+}
+
+/** 非音源配置项的展示状态 */
+export interface PeerConfigSectionState {
+  key: 'lxserver' | 'sync'
+  available: boolean
+  /** 当前配置的简要描述 */
+  detail: string
+}
+
+/** 当前应用可推送的配置汇总 */
+export interface PeerConfigSnapshot {
+  sources: PeerCustomSourceMeta[]
+  lxserver: {
+    address: string
+    token: string
+    active: boolean
+  }
+  sync: PeerSyncConfig
+}
+
+/** 配置推送弹窗的勾选结果 */
+export interface PeerConfigSelection {
+  sourceIds: string[]
+  lxserver: boolean
+  sync: boolean
+}

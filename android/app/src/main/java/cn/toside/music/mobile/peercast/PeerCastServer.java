@@ -23,7 +23,7 @@ class PeerCastServer {
   private static final String TAG = "PeerCastServer";
   private static final int BASE_PORT = 18931;
   private static final int MAX_PORT_TRY = 10;
-  private static final long RESPONSE_TIMEOUT_MS = 8000;
+  private static final long RESPONSE_TIMEOUT_MS = 15000;
 
   interface Callback {
     /** 收到请求，交给 RN 处理；RN 须调用 respond(requestId, status, json) 回写 */
@@ -157,7 +157,7 @@ class PeerCastServer {
 
       // body 按字节读取，中文在 UTF-8 下占多字节，避免读不满导致阻塞
       String body = "";
-      if (contentLength > 0 && contentLength < 10_000_000) {
+      if (contentLength > 0 && contentLength < 40_000_000) {
         ByteArrayOutputStream bos = new ByteArrayOutputStream(contentLength);
         byte[] buf = new byte[4096];
         int remaining = contentLength;

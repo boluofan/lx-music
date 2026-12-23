@@ -3,8 +3,10 @@ import { installPeerDiscovery, clearPeerDevices } from './discovery'
 import { addAuthorizedPeer, clearPairCode, getAuthorizedPeers, getIdentity, getPairCode, getSettings, removeAuthorizedPeer, rotatePairCode, saveSettings } from './storage'
 import { castMusic, getPlaybackStatus, runRemoteCommand } from './playback'
 import { restoreActivePeer } from './session'
+import { applyConfigPayload } from './configPush'
 import { log } from '@/utils/log'
-import type { CastMusicInfo, PeerCastSettings, RemoteCommand } from './types'
+import { toast } from '@/utils/tools'
+import type { CastMusicInfo, PeerCastSettings, PeerConfigPayload, RemoteCommand } from './types'
 
 const ok = (extra: Record<string, unknown> = {}) => ({ ok: true, ...extra })
 const fail = (msg: string, status = 400) => ({ ok: false, msg, status })
@@ -103,6 +105,19 @@ const handleRequest = async(request: { requestId: string, method: string, path: 
       }
       await runRemoteCommand(command)
       respondNative(requestId, 200, ok())
+      return
+    }
+
+    // 接收 B 端推送的应用配置（在线音源、lxserver 接口配置、同步配置）
+    if (method === 'POST' && path === '/api/config') {
+      const config = data.config as PeerConfigPayload | undefined
+      if (!config || typeof config !== 'object') {
+        respondNative(requestId, 400, fail('缺少配置内容'))
+        return
+      }
+      const { applied } = await applyConfigPayload(config)
+      respondNative(requestId, 200, ok({ applied }))
+      toast(global.i18n.t('peer_cast_config_received', { name: authorized.name }))
       return
     }
 

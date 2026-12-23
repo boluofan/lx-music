@@ -1,6 +1,6 @@
 import { getIdentity, addPairedPeer, removePairedPeer } from './storage'
 import { log } from '@/utils/log'
-import type { CastMusicInfo, PairedPeer, PeerDevice, PeerPlaybackStatus, RemoteCommand } from './types'
+import type { CastMusicInfo, PairedPeer, PeerConfigPayload, PeerConfigSection, PeerDevice, PeerPlaybackStatus, RemoteCommand } from './types'
 
 const request = async<T>(address: string, path: string, options: {
   method?: string
@@ -72,6 +72,18 @@ export const sendRemoteCommand = async(peer: PairedPeer, command: RemoteCommand)
     token: peer.token,
     body: { command },
   })
+}
+
+/** 把本机应用配置推送到已配对的 A 端 */
+export const pushPeerConfig = async(peer: PairedPeer, config: PeerConfigPayload): Promise<{ applied: PeerConfigSection[] }> => {
+  const result = await request<{ applied?: PeerConfigSection[] }>(addressOf(peer), '/api/config', {
+    method: 'POST',
+    token: peer.token,
+    body: { config },
+    // 服务端应用配置后立即返回，耗时校验在 A 端后台执行；音源脚本较大时多留余量
+    timeoutMs: 20000,
+  })
+  return { applied: result.applied ?? [] }
 }
 
 /** 查询 A 端当前播放状态 */
