@@ -87,8 +87,8 @@ export const pushPeerConfig = async(peer: PairedPeer, config: PeerConfigPayload)
 }
 
 /** 查询 A 端当前播放状态 */
-export const fetchPeerStatus = async(peer: PairedPeer): Promise<PeerPlaybackStatus> => {
-  const result = await request<{ status: PeerPlaybackStatus }>(addressOf(peer), '/api/status', { token: peer.token })
+export const fetchPeerStatus = async(peer: PairedPeer, timeoutMs = 6000): Promise<PeerPlaybackStatus> => {
+  const result = await request<{ status: PeerPlaybackStatus }>(addressOf(peer), '/api/status', { token: peer.token, timeoutMs })
   return result.status
 }
 

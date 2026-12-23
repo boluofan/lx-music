@@ -8,6 +8,7 @@ import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle, toast } from '@/utils/tools'
 import { getPairedPeers, setActivePeer, unpairPeer, useActivePeer } from './index'
+import { startPeerLinkMonitor, usePeerLinks } from './connection'
 import { exitPeerCastRemote } from './remote'
 import { isPeerCastRemoteActive } from './remoteFlag'
 import PeerCastModal, { type PeerCastModalType } from './PeerCastModal'
@@ -27,12 +28,16 @@ export default memo(() => {
   const modalRef = useRef<PeerCastModalType>(null)
   const configModalRef = useRef<PeerCastConfigModalType>(null)
   const activePeer = useActivePeer()
+  const linkSnapshot = usePeerLinks()
 
   const refresh = useCallback(async() => {
     setPaired(await getPairedPeers())
   }, [])
 
-  useEffect(() => { void refresh() }, [refresh])
+  // 打开设置页即启动已配对设备心跳检测（首次打开立即检测），离开时停止
+  useEffect(() => startPeerLinkMonitor(), [])
+  // 在线状态变化或配对地址被心跳更新后，重新读取配对列表
+  useEffect(() => { void refresh() }, [refresh, linkSnapshot.revision])
 
   const handleSelect = useCallback(async(peer: PairedPeer) => {
     // 切换目标时若正处于投送遥控，先退出遥控避免控制到旧设备
@@ -60,15 +65,58 @@ export default memo(() => {
         ? <ScrollView style={styles.list}>
             {paired.map(peer => {
               const active = activePeer?.deviceId === peer.deviceId
+              const linkState = linkSnapshot.states[peer.deviceId]
+              const offline = linkState === 'offline'
+              const statusText = t(
+                linkState === 'online'
+                  ? 'peer_cast_link_online'
+                  : offline
+                    ? 'peer_cast_link_offline'
+                    : 'peer_cast_link_checking',
+              )
               return (
                 <View key={peer.deviceId} style={styles.row}>
-                  <TouchableOpacity style={styles.rowMain} activeOpacity={0.5} onPress={() => { void handleSelect(peer) }}>
-                    <Icon name={active ? 'checkbox-marked' : 'checkbox-blank-outline'} size={17} color={theme['c-primary']} />
-                    <Text size={14} style={styles.name} numberOfLines={1}>{peer.name}</Text>
+                  <TouchableOpacity
+                    style={styles.rowMain}
+                    activeOpacity={0.5}
+                    onPress={() => {
+                      if (offline) {
+                        toast(t('peer_cast_target_offline'), 'long')
+                        return
+                      }
+                      void handleSelect(peer)
+                    }}
+                  >
+                    <Icon name={active ? 'checkbox-marked' : 'checkbox-blank-outline'} size={17} color={offline ? theme['c-font-label'] : theme['c-primary']} />
+                    <View style={styles.nameBox}>
+                      <Text
+                        size={14}
+                        color={offline ? theme['c-font-label'] : theme['c-font']}
+                        style={styles.name}
+                        numberOfLines={1}
+                      >
+                        {peer.name}
+                      </Text>
+                      <Text
+                        size={11}
+                        color={linkState === 'online' ? theme['c-primary'] : theme['c-font-label']}
+                      >
+                        {statusText}
+                      </Text>
+                    </View>
                   </TouchableOpacity>
                   <View style={styles.actions}>
-                    <TouchableOpacity activeOpacity={0.5} onPress={() => { configModalRef.current?.show(peer) }}>
-                      <Text size={12} color={theme['c-primary']}>{t('peer_cast_config_push')}</Text>
+                    <TouchableOpacity
+                      activeOpacity={0.5}
+                      onPress={() => {
+                        if (offline) {
+                          toast(t('peer_cast_target_offline'), 'long')
+                          return
+                        }
+                        configModalRef.current?.show(peer)
+                      }}
+                    >
+                      <Text size={12} color={offline ? theme['c-font-label'] : theme['c-primary']}>{t('peer_cast_config_push')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity activeOpacity={0.5} onPress={() => { setPendingRemove(peer); removeAlertRef.current?.setVisible(true) }}>
                       <Icon name="close" size={16} color={theme['c-font-label']} />
@@ -125,6 +173,9 @@ const styles = createStyle({
     gap: 8,
   },
   name: {
+    flexShrink: 1,
+  },
+  nameBox: {
     flexShrink: 1,
   },
   actions: {

@@ -29,7 +29,8 @@ const stopPolling = () => {
 
 /** 校验 A 端在线且令牌有效，并同步一次状态 */
 const checkPeer = async(peer: PairedPeer): Promise<void> => {
-  const status = await fetchPeerStatus(peer)
+  // 遥控心跳用较短超时，被控端失联时能尽快退出遥控模式
+  const status = await fetchPeerStatus(peer, 3000)
   applyStatus(status)
 }
 

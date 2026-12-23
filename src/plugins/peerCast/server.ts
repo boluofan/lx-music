@@ -4,6 +4,7 @@ import { addAuthorizedPeer, clearPairCode, getAuthorizedPeers, getIdentity, getP
 import { castMusic, getPlaybackStatus, runRemoteCommand } from './playback'
 import { restoreActivePeer } from './session'
 import { applyConfigPayload } from './configPush'
+import { refreshPairedLinks } from './connection'
 import { log } from '@/utils/log'
 import { toast } from '@/utils/tools'
 import type { CastMusicInfo, PeerCastSettings, PeerConfigPayload, RemoteCommand } from './types'
@@ -219,6 +220,8 @@ export const initPeerCast = async(): Promise<void> => {
   const settings = await getSettings()
   await applyPeerCastSettings(settings)
   await restoreActivePeer()
+  // 应用启动首次检测已配对设备是否仍可连接，避免换网络后仍显示已连接
+  void refreshPairedLinks()
 }
 
 /** 获取当前常驻服务的局域网地址（含实际端口），未开启时为 null */

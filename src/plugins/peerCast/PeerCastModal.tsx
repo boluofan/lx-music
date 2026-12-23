@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ScrollView, TextInput, TouchableOpacity, View } from 'react-native'
 import IconMaterialIcons from 'react-native-vector-icons/MaterialIcons'
 import Popup, { type PopupProps, type PopupType } from '@/components/common/Popup'
@@ -7,7 +7,8 @@ import SettingButton from '@/screens/Home/Views/Setting/components/Button'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle, toast } from '@/utils/tools'
-import { applyPeerCastSettings, getIdentity, getSettings, pairWithDevice, probePeer, usePeerDevices, setActivePeer } from './index'
+import { applyPeerCastSettings, getIdentity, getPairedPeers, getSettings, pairWithDevice, probePeer, usePeerDevices, setActivePeer } from './index'
+import { refreshPairedLinks } from './connection'
 import { exitPeerCastRemote } from './remote'
 import { isPeerCastRemoteActive } from './remoteFlag'
 import type { PeerDevice } from './types'
@@ -30,9 +31,25 @@ const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['pos
   const [pairTarget, setPairTarget] = useState<PairTarget | null>(null)
   const [pairCode, setPairCode] = useState('')
   const [pairing, setPairing] = useState(false)
+  const [selfId, setSelfId] = useState<string | null>(null)
+  const [pairedIds, setPairedIds] = useState<string[]>([])
   const devices = usePeerDevices()
   const theme = useTheme()
   const t = useI18n()
+
+  // 附近设备列表过滤本机与已配对设备，避免重复配对或把本机当成目标
+  const nearbyDevices = useMemo(() => {
+    const pairedSet = new Set(pairedIds)
+    return devices.filter(device => device.deviceId !== selfId && !pairedSet.has(device.deviceId))
+  }, [devices, selfId, pairedIds])
+
+  const loadFilters = useCallback(async() => {
+    const [identity, peers] = await Promise.all([getIdentity(), getPairedPeers()])
+    setSelfId(identity.deviceId)
+    setPairedIds(peers.map(p => p.deviceId))
+  }, [])
+
+  useEffect(() => { void loadFilters() }, [loadFilters])
 
   useImperativeHandle(ref, () => ({
     show() {
@@ -40,6 +57,9 @@ const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['pos
         setVisible(true)
         requestAnimationFrame(() => { popupRef.current?.setVisible(true) })
       } else popupRef.current?.setVisible(true)
+      // 打开弹窗时刷新配对过滤与已配对设备连接状态
+      void loadFilters()
+      void refreshPairedLinks()
       // 进入弹窗时确保已开启设备发现
       void getSettings().then(async(s) => {
         if (!s.discoveryEnabled) await applyPeerCastSettings({ ...s, discoveryEnabled: true })
@@ -68,6 +88,9 @@ const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['pos
       setActivePeer(peer)
       setPairTarget(null)
       setPairCode('')
+      // 配对成功后立即从附近设备列表移除，并更新在线状态
+      setPairedIds(prev => prev.includes(peer.deviceId) ? prev : [...prev, peer.deviceId])
+      void refreshPairedLinks()
       toast(t('peer_cast_pair_success', { name: peer.name }))
     } catch (err: any) {
       toast(t('peer_cast_pair_failed', { message: err?.message ?? '' }), 'long')
@@ -93,6 +116,11 @@ const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['pos
       // 禁止把本机当成目标配对（同一台设备既开启总开关又打开控制弹窗时会出现）
       if (info.deviceId === identity.deviceId) {
         toast(t('peer_cast_self_not_allowed'), 'long')
+        return
+      }
+      const peers = await getPairedPeers()
+      if (peers.some(peer => peer.deviceId === info.deviceId)) {
+        toast(t('peer_cast_already_paired'), 'long')
         return
       }
       handleRequestPair({ ip: parsed.ip, port: parsed.port, name: info.name })
@@ -126,12 +154,12 @@ const PeerCastModal = forwardRef<PeerCastModalType, { position?: PopupProps['pos
                 </View>
               : null}
 
-            {/* 发现到的附近设备 */}
+            {/* 发现到的附近设备（已过滤本机与已配对设备） */}
             <View style={styles.section}>
               <Text size={13} style={styles.sectionTitle}>{t('peer_cast_nearby_title')}</Text>
-              {devices.length
+              {nearbyDevices.length
                 ? <ScrollView style={styles.list}>
-                    {devices.map((device: PeerDevice) => (
+                    {nearbyDevices.map((device: PeerDevice) => (
                       <View key={device.deviceId} style={styles.peerRow}>
                         <View style={styles.peerMain}>
                           <IconMaterialIcons name="cast" size={17} color={theme['c-primary']} />

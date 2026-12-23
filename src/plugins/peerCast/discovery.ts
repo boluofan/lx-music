@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { subscribePeerCast } from './native'
+import { handlePeerBeacon } from './connection'
 import type { PeerDevice } from './types'
 
 /** 心跳超过此时长未再收到即视为离线（广播周期 3 秒，留 3 个周期余量） */
@@ -38,6 +39,8 @@ export const installPeerDiscovery = (): void => {
     onBeacon: (device) => {
       const prev = devices.get(device.deviceId)
       devices.set(device.deviceId, { ...device, lastSeen: Date.now() })
+      // 已配对设备的心跳用于判断在线与更新换网络后的地址
+      void handlePeerBeacon(device)
       // 仅刷新在线时间、展示字段未变时不通知，避免每次心跳都触发重渲染
       if (prev && prev.name === device.name && prev.ip === device.ip && prev.port === device.port) return
       emit()

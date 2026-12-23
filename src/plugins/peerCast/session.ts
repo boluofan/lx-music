@@ -23,6 +23,13 @@ export const setActivePeer = (peer: PairedPeer | null): void => {
   listeners.forEach(listener => { listener() })
 }
 
+/** 被控端地址变化后同步更新当前目标（如换网络后经心跳重新找到设备） */
+export const updateActivePeer = (peer: PairedPeer): void => {
+  if (!activePeer || activePeer.deviceId !== peer.deviceId) return
+  activePeer = peer
+  listeners.forEach(listener => { listener() })
+}
+
 /** 应用启动时从持久化列表恢复选中的目标设备 */
 export const restoreActivePeer = async(): Promise<void> => {
   const id = await getActivePeerId()
