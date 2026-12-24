@@ -14,14 +14,14 @@ import { subscribeLanConfig } from './native'
 let unsubscribe: (() => void) | null = null
 
 /** 导入音源脚本（手机提交的文件内容 / 在线地址下载后都走这里） */
-const doImportScript = async(script: string, from: string) => {
+const doImportScript = async(script: string, from: string, importUrl?: string) => {
   const t = global.i18n.t
   if (script.length > 9_000_000) {
     toast(t('lan_config_too_large', { from }), 'long')
     return
   }
   try {
-    await importUserApi(script)
+    await importUserApi(script, importUrl)
     toast(t('lan_config_import_success', { from }))
   } catch (err: any) {
     log.error(err?.stack ?? String(err))
@@ -46,7 +46,7 @@ export const installLanConfigHandlers = () => {
       void httpFetch(url).promise.then(resp => {
         const script = resp.body as string
         if (!script) throw new Error('下载内容为空')
-        void doImportScript(script, t('lan_config_from_url'))
+        void doImportScript(script, t('lan_config_from_url'), url)
       }).catch((err: any) => {
         toast(t('lan_config_url_failed', { message: err?.message ?? '未知错误' }), 'long')
       })

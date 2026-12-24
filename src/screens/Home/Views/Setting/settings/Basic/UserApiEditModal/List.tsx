@@ -13,6 +13,7 @@ import { Icon } from '@/components/common/Icon'
 import settingState from '@/store/setting/state'
 import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { setApiSource } from '@/core/apiSource'
+import UpdateBtn from './UpdateBtn'
 
 const formatVersionName = (version: string) => {
   return /^\d/.test(version) ? `v${version}` : version
@@ -56,6 +57,7 @@ const ListItem = ({ item, activeId, onRemove, onChangeAllowShowUpdateAlert }: {
         <CheckBox check={item.allowShowUpdateAlert} label={t('user_api_allow_show_update_alert')} onChange={changeAllowShowUpdateAlert} size={0.86} />
       </View>
       <View style={styles.listItemRight}>
+        <UpdateBtn apiId={item.id} importUrl={item.importUrl} />
         <TouchableOpacity style={styles.btn} onPress={handleRemove}>
           <Icon name="close" color={theme['c-button-font']} />
         </TouchableOpacity>
@@ -146,6 +148,8 @@ const styles = createStyle({
   },
   listItemRight: {
     flex: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
     // backgroundColor: 'rgba(0, 0, 0, 0.2)',
   },
   // btns: {

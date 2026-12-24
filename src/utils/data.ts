@@ -587,6 +587,31 @@ export const addUserApi = async(script: string, importUrl?: string): Promise<LX.
   ])
   return apiInfo
 }
+/** 用新脚本覆盖已有音源信息与脚本内容（保持 id、来源地址等本地字段不变） */
+export const updateUserApi = async(id: string, script: string): Promise<LX.UserApi.UserApiInfo> => {
+  const result = /^\/\*[\S|\s]+?\*\//.exec(script)
+  if (!result) throw new Error(global.i18n.t('user_api_add_failed_tip'))
+  if (!userApis.length) await getUserApiList()
+  const index = userApis.findIndex(api => api.id === id)
+  if (index < 0) throw new Error('api not found')
+
+  const oldInfo = userApis[index]
+  const scriptInfo = matchInfo(result[0])
+  scriptInfo.name ||= oldInfo.name || `user_api_${new Date().toLocaleString()}`
+  const apiInfo: LX.UserApi.UserApiInfo = {
+    ...oldInfo,
+    ...scriptInfo,
+    id: oldInfo.id,
+    allowShowUpdateAlert: oldInfo.allowShowUpdateAlert,
+    ...(oldInfo.importUrl ? { importUrl: oldInfo.importUrl } : {}),
+  }
+  userApis.splice(index, 1, apiInfo)
+  await saveDataMultiple([
+    [userApiPrefix, userApis],
+    [`${userApiPrefix}${apiInfo.id}`, script],
+  ])
+  return apiInfo
+}
 export const removeUserApi = async(ids: string[]) => {
   if (!userApis) return []
   const _ids: string[] = []
