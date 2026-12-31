@@ -121,7 +121,8 @@ export default memo(() => {
           </>
         : null}
 
-      {enabled && localAddress
+      {/* 本机地址仅在开放配对时展示：配对关闭后其他设备无需获知本机地址 */}
+      {enabled && pairingEnabled && localAddress
         ? <TouchableOpacity style={styles.addressRow} activeOpacity={0.5} onPress={handleCopyAddress}>
             <Text size={12} color={theme['c-font-label']}>{t('peer_cast_local_address')}</Text>
             <Text size={13} style={styles.addressText}>{localAddress.replace(/^https?:\/\//i, '')}</Text>
