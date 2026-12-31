@@ -147,7 +147,7 @@ export const downloadNewVersion = async(version, onDownload = noop, tag) => {
   const isDefaultApp = currentAppId === 'cn.toside.music.mobile'
   const appIdSuffix = isDefaultApp
     ? ''
-    : (currentAppId === 'com.tencent.qqmusic' ? '-qm' : `-${currentAppId.replace(/\./g, '_')}`)
+    : (currentAppId === 'com.luna.music' ? '-luna' : `-${currentAppId.replace(/\./g, '_')}`)
   const apkName = `${name}-v${version}${appIdSuffix}-${abi}.apk`
   const rawUrl = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/download/${releaseTag}/${apkName}`
   // 代理优先、直连兜底；代理前缀直接拼在原链接前。

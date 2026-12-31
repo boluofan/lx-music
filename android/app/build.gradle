@@ -108,10 +108,10 @@ def applicationName = npmPackageJson["name"]
 def customAppId = project.findProperty('appId')
 def finalAppId = customAppId ? customAppId.toString().trim() : "cn.toside.music.mobile"
 // 自定义包名时给产物加简短后缀，避免覆盖默认包的同名 APK。
-// 已登记的变体用短代号（com.tencent.qqmusic -> qm），未登记的回退到点号替换。
+// 已登记的变体用短代号（com.luna.music -> luna），未登记的回退到点号替换。
 // 改动此处须同步 src/utils/version.js 的后缀映射，否则应用内更新会因文件名不匹配而 404。
 def appIdSuffix = customAppId
-        ? (finalAppId == "com.tencent.qqmusic" ? "-qm" : "-" + finalAppId.replace('.', '_'))
+        ? (finalAppId == "com.luna.music" ? "-luna" : "-" + finalAppId.replace('.', '_'))
         : ""
 
 android {
