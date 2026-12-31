@@ -9,6 +9,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import { AnimatedColorText } from '@/components/common/Text'
 import WordHighlightText from '@/components/common/WordHighlightText'
 import { setSpText } from '@/utils/pixelRatio'
+import { getLyricActiveColors } from '@/utils/lyricActiveColor'
 import playerState from '@/store/player/state'
 import { scrollTo } from '@/utils/scroll'
 import PlayLine, { type PlayLineType } from '../components/PlayLine'
@@ -33,11 +34,10 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
 
   const colors = useMemo(() => {
     const active = activeLine == lineNum
-    return active ? [
-      theme['c-primary'],
-      theme['c-primary-alpha-200'],
-      1,
-    ] as const : [
+    if (active) {
+      return getLyricActiveColors(theme)
+    }
+    return [
       // 未播放歌词用中间灰阶且完全不透明，避免浅色/深色主题下都过于暗淡
       theme['c-500'],
       theme['c-450'],
