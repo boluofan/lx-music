@@ -1,11 +1,12 @@
-import { memo, useCallback, useState } from 'react'
+import { memo, useCallback, useEffect, useState } from 'react'
 import { TouchableOpacity } from 'react-native'
 import IconMaterialIcons from 'react-native-vector-icons/MaterialIcons'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import { toast } from '@/utils/tools'
-import { getActivePeer } from './session'
+import { getActivePeer, useActivePeer } from './session'
+import { getPeerLinkState, startPeerLinkMonitor, usePeerLinks } from './connection'
 import { enterPeerCastRemote, exitPeerCastRemote } from './remote'
 import { usePeerCastRemoteActive } from './remoteFlag'
 
@@ -14,7 +15,16 @@ export default memo(({ size = 22 }: { size?: number, position?: 'left' | 'bottom
   const theme = useTheme()
   const t = useI18n()
   const remoteActive = usePeerCastRemoteActive()
+  const peer = useActivePeer()
+  // 订阅已配对设备的在线状态变化，目标设备上线/掉线时按钮实时出现/隐藏
+  usePeerLinks()
   const [connecting, setConnecting] = useState(false)
+
+  // 按需展示：仅当已处于投送遥控，或已配对并勾选的目标设备在线时才渲染按钮
+  const visible = remoteActive || (peer != null && getPeerLinkState(peer.deviceId) === 'online')
+
+  // 挂载期间持续探测已配对设备在线状态（与设置页同一套心跳检测）
+  useEffect(() => startPeerLinkMonitor(), [])
 
   const handleToggle = useCallback(async() => {
     if (connecting) return
@@ -38,6 +48,8 @@ export default memo(({ size = 22 }: { size?: number, position?: 'left' | 'bottom
       setConnecting(false)
     }
   }, [connecting, remoteActive, t])
+
+  if (!visible) return null
 
   return (
     <TouchableOpacity
