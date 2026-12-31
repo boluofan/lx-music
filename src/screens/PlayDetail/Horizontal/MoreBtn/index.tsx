@@ -5,6 +5,7 @@ import MusicAddBtn from './MusicAddBtn'
 import TimeoutExitBtn from './TimeoutExitBtn'
 import DlnaBtn from './DlnaBtn'
 import PeerCastBtn from '@/plugins/peerCast/PeerCastBtn'
+import { BTN_ICON_SIZE } from './Btn'
 
 export default () => {
   return (
@@ -13,7 +14,8 @@ export default () => {
       <MusicAddBtn />
       <PlayModeBtn />
       <DlnaBtn />
-      <PeerCastBtn position="left" />
+      {/* 显式传入同排按钮的图标尺寸，保证与 DLNA 等按钮大小一致 */}
+      <PeerCastBtn size={BTN_ICON_SIZE} position="left" />
     </View>
   )
 }

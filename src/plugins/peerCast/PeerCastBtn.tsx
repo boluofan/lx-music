@@ -45,10 +45,11 @@ export default memo(({ size = 22 }: { size?: number, position?: 'left' | 'bottom
       onPress={() => { void handleToggle() }}
       style={{ justifyContent: 'center', alignItems: 'center', padding: 4 }}
     >
+      {/* 与 DLNA 投屏按钮保持一致：图标形状不随状态变化，仅用颜色区分激活态 */}
       <IconMaterialIcons
-        name={remoteActive ? 'cast-connected' : 'devices'}
+        name="devices"
         size={scaleSizeW(size)}
-        color={remoteActive ? theme['c-primary'] : theme['c-font-label']}
+        color={remoteActive ? theme['c-primary-font-active'] : theme['c-font-label']}
       />
     </TouchableOpacity>
   )

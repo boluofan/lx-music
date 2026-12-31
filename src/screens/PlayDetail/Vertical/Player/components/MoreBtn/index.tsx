@@ -6,6 +6,7 @@ import DesktopLyricBtn from './DesktopLyricBtn'
 import CommentBtn from './CommentBtn'
 import DlnaBtn from './DlnaBtn'
 import PeerCastBtn from '@/plugins/peerCast/PeerCastBtn'
+import { BTN_ICON_SIZE } from './Btn'
 
 export default () => {
   return (
@@ -15,7 +16,8 @@ export default () => {
       <PlayModeBtn />
       <CommentBtn />
       <DlnaBtn />
-      <PeerCastBtn position="bottom" />
+      {/* 显式传入同排按钮的图标尺寸，保证与 DLNA 等按钮大小一致 */}
+      <PeerCastBtn size={BTN_ICON_SIZE} position="bottom" />
     </View>
   )
 }
